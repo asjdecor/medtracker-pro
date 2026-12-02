@@ -25,7 +25,7 @@ Para ativar contas e sincronização entre aparelhos com **Supabase**:
 3. Em **Authentication → URL Configuration**, coloque `https://asjdecor.github.io/medtracker-pro/` em *Site URL* e em *Redirect URLs*.
 4. (Opcional) Em **Authentication → Providers → Google**, ative o login com Google.
 5. Crie `.env.local` na raiz com `VITE_SUPABASE_URL=...` e `VITE_SUPABASE_ANON_KEY=...` (em Supabase → Project Settings → API).
-6. Publique de novo: `npm run deploy`.
+6. Cadastre as mesmas duas chaves em **Settings → Secrets and variables → Actions → Variables** e publique de novo: `npm run deploy`.
 
 A chave `anon` é pública por design; a proteção vem das políticas RLS do `schema.sql` (cada usuário só lê e grava as próprias linhas). As chaves de IA nunca são sincronizadas: ficam só no aparelho.
 
@@ -41,8 +41,10 @@ Crie um `.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` para tes
 
 ### Publicação
 
-`npm run deploy` compila e envia `dist/` para o branch `gh-pages` (GitHub Pages → *Deploy from a branch*).
+**Automática:** todo `git push` no branch `main` publica o app via GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). Para publicar sem novo commit: aba **Actions → Deploy to GitHub Pages → Run workflow**.
 
-Para deploy automático a cada push: autorize o escopo de workflows (`gh auth refresh -s workflow`), mova `deploy/github-actions-deploy.yml` para `.github/workflows/deploy.yml`, troque o Pages para *GitHub Actions* em **Settings → Pages** e cadastre as duas variáveis do Supabase em **Settings → Secrets and variables → Actions → Variables**.
+Para ativar a nuvem (Supabase) no deploy automático, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em **Settings → Secrets and variables → Actions → Variables**.
+
+Pelo terminal, `npm run deploy` dispara o mesmo deploy.
 
 > O MedTracker Pro organiza informações; não substitui orientação de médico ou farmacêutico.
