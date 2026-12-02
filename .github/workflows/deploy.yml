@@ -27,11 +27,12 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          # Optional: set these as repository *variables* to enable Supabase cloud sync.
-          # Both are public values (the anon key is protected by row-level security).
+          # Valores públicos (a chave publishable é protegida pelo RLS do Supabase).
+          # Defina em: Settings > Secrets and variables > Actions > Variables.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - run: cp dist/index.html dist/404.html
+      - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
