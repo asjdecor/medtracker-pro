@@ -24,7 +24,7 @@ const FEATURES = [
 ]
 
 export default function Login() {
-  const { cloudEnabled, signInWithEmail, signInWithGoogle, startLocal } = useAuth()
+  const { cloudEnabled, googleEnabled, explainAuthError, signInWithEmail, signInWithGoogle, startLocal } = useAuth()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [sent, setSent] = useState(false)
@@ -35,14 +35,14 @@ export default function Login() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return toast.error('Digite um e-mail válido')
     setBusy(true)
     try { await signInWithEmail(email); setSent(true) }
-    catch (err) { toast.error(err.message || 'Não foi possível enviar o link') }
+    catch (err) { toast.error(/rate|security purposes|seconds/i.test(err.message) ? 'Muitos pedidos seguidos. Espere um minuto e tente de novo.' : 'Não foi possível enviar o link. Confira o e-mail e tente de novo.') }
     finally { setBusy(false) }
   }
 
   return (
-    <div className="min-h-screen bg-bg">
-      <div className="grid lg:grid-cols-[1.05fr_0.95fr] min-h-screen">
-        <div className="relative flex flex-col justify-between gap-10 p-6 sm:p-12 lg:p-16 grain">
+    <div className="screen-h bg-bg">
+      <div className="grid lg:grid-cols-[1.05fr_0.95fr] screen-h">
+        <div className="relative flex flex-col justify-between gap-6 sm:gap-10 p-5 sm:p-12 lg:p-16 grain" style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}>
           <div className="flex items-center gap-3">
             <Logo />
             <div className="font-display text-xl font-semibold text-brand">MedTracker <span className="text-accent">Pro</span></div>
@@ -50,25 +50,30 @@ export default function Login() {
 
           <div className="max-w-xl">
             <span className="label">Gestão inteligente de medicamentos</span>
-            <h1 className="mt-3 font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-brand leading-[1.05]">
-              Cuidar da sua saúde, <br /><span className="text-accent">com precisão clínica.</span>
+            <h1 className="mt-2 sm:mt-3 font-display text-[1.9rem] sm:text-5xl lg:text-6xl font-semibold text-brand leading-[1.08]">
+              Cuidar da sua saúde, <br className="hidden sm:block" /><span className="text-accent">com precisão clínica.</span>
             </h1>
-            <p className="mt-5 text-sub text-lg leading-relaxed">
+            <p className="mt-3 sm:mt-5 text-sub text-base sm:text-lg leading-relaxed">
               Doses do dia, estoque, consultas, sintomas e uma IA que lê receitas. Gratuito, instalável e em português.
             </p>
 
-            <div className="mt-8 card p-5 sm:p-6 space-y-4">
+            <div className="mt-5 sm:mt-8 card p-5 sm:p-6 space-y-4">
               {cloudEnabled && (
                 <>
                   <div className="flex items-center gap-2 text-sm font-medium"><Cloud className="w-4 h-4 text-brand" /> Entrar com conta (sincroniza entre aparelhos)</div>
-                  <button onClick={() => signInWithGoogle().catch((e) => toast.error(e.message))} className="btn-outline w-full">
-                    <GoogleIcon /> Continuar com Google
-                  </button>
+                  {googleEnabled && (
+                    <button onClick={() => signInWithGoogle().catch((e) => toast.error(explainAuthError({ desc: e.message })))} className="btn-outline w-full h-12">
+                      <GoogleIcon /> Continuar com Google
+                    </button>
+                  )}
                   {sent ? (
-                    <div className="rounded-2xl bg-ok/10 text-ok text-sm p-4">Enviamos um link para <b>{email}</b>. Abra o e-mail neste aparelho para entrar.</div>
+                    <div className="rounded-2xl bg-ok/10 text-sm p-4 space-y-2">
+                      <p className="text-ok">Enviamos um link para <b>{email}</b>. Abra o e-mail <b>neste aparelho</b> e toque no link.</p>
+                      <p className="text-sub text-xs">Se usar o app do Gmail, toque em ⋮ e escolha “Abrir no navegador”. Não chegou? Veja o spam ou <button type="button" className="underline text-brand" onClick={() => setSent(false)}>tente outro e-mail</button>.</p>
+                    </div>
                   ) : (
                     <form onSubmit={sendLink} className="flex flex-col sm:flex-row gap-2">
-                      <input className="field" type="email" autoComplete="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail" />
+                      <input className="field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" enterKeyHint="send" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="E-mail" />
                       <button className="btn-primary shrink-0" disabled={busy}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />} Receber link</button>
                     </form>
                   )}
@@ -89,7 +94,7 @@ export default function Login() {
               </p>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
               {FEATURES.map(({ icon: Icon, label, text }) => (
                 <div key={label} className="card p-4">
                   <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-brand"><Icon className="w-4 h-4" /></div>

@@ -84,7 +84,7 @@ export default function Shell({ children }) {
   )
 
   return (
-    <div className="min-h-screen bg-bg flex">
+    <div className="screen-h bg-bg flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn-primary">Pular para o conteúdo</a>
       <ReminderEngine />
 

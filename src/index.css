@@ -39,7 +39,10 @@
   color-scheme: dark;
 }
 
-html { -webkit-tap-highlight-color: transparent; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+/* dvh follows the mobile browser bars; vh is the fallback for older browsers. */
+.sheet-h { max-height: 92vh; max-height: 92dvh; }
+.screen-h { min-height: 100vh; min-height: 100dvh; }
 body { @apply bg-bg text-ink font-sans antialiased; }
 
 @layer components {

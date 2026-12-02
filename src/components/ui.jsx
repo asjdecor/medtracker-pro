@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Mic, MicOff, X } from 'lucide-react'
 import { useDictation } from '@/lib/voice'
@@ -64,10 +65,12 @@ export function Modal({ open, onClose, title, description, children, footer, wid
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [open])
   if (!open) return null
-  return (
+  // Portal to <body>: page wrappers animate with transform, which would trap the sheet
+  // under the sticky header and the mobile bottom bar (hiding the Save buttons).
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
-      <div ref={ref} className={`relative w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92vh] overflow-y-auto bg-surface border border-line rounded-t-3xl sm:rounded-3xl p-6 fade-up`}>
+      <div ref={ref} className={`relative w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} sheet-h overflow-y-auto overscroll-contain bg-surface border border-line rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 fade-up`} style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
             <h2 className="font-display text-2xl font-semibold text-brand">{title}</h2>
@@ -78,7 +81,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
         {children}
         {footer && <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

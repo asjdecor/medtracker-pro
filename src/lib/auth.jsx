@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { supabase, cloudEnabled } from './supabase'
+import { toast } from 'sonner'
+import { supabase, cloudEnabled, supabaseUrl, supabaseKey } from './supabase'
 import { setDbMode, setDbUser } from './db'
 
 /*
@@ -20,6 +21,43 @@ const fromSupabase = (u) => u && ({
 
 const readLocal = () => { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null') } catch { return null } }
 
+// Supabase reports OAuth / magic-link failures in the query string or the hash.
+function readAuthError() {
+  const params = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#\/?/, ''))
+  const code = params.get('error_code') || hash.get('error_code') || params.get('error') || hash.get('error')
+  const desc = params.get('error_description') || hash.get('error_description')
+  return code || desc ? { code, desc } : null
+}
+
+function explainAuthError({ code, desc } = {}) {
+  const t = `${code || ''} ${desc || ''}`.toLowerCase()
+  if (t.includes('expired') || t.includes('otp')) return 'Esse link de acesso expirou ou já foi usado. Peça um novo link.'
+  if (t.includes('code verifier') || t.includes('flow state') || t.includes('pkce'))
+    return 'Abra o link no mesmo navegador em que você pediu o acesso. No app do Gmail, toque em ⋮ e escolha "Abrir no navegador".'
+  if (t.includes('provider') && t.includes('not enabled')) return 'O login com Google ainda não está ativado. Use o link por e-mail.'
+  if (t.includes('access_denied')) return 'Login cancelado.'
+  return 'Não foi possível entrar. Tente de novo ou use o link por e-mail.'
+}
+
+// Drops ?code=… / ?error=… left by the auth redirect, keeping the in-app route.
+function cleanAuthParams() {
+  const url = new URL(window.location.href)
+  let changed = false
+  for (const k of ['code', 'error', 'error_code', 'error_description', 'state']) if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true }
+  if (/error_description=|access_token=/.test(url.hash)) { url.hash = '#/'; changed = true }
+  if (changed) window.history.replaceState(null, '', url.toString())
+}
+
+// Asks the project which providers are switched on, so a disabled Google button is never shown.
+async function fetchProviders() {
+  try {
+    const r = await fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseKey } })
+    const d = await r.json()
+    return { google: Boolean(d?.external?.google), email: d?.external?.email !== false }
+  } catch { return { google: false, email: true } }
+}
+
 function activate(user) {
   setDbMode(user?.mode || 'local')
   setDbUser(user?.mode === 'cloud' ? user.id : 'local')
@@ -28,12 +66,17 @@ function activate(user) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [providers, setProviders] = useState({ google: false, email: true })
 
   useEffect(() => {
     let unsub = () => {}
     ;(async () => {
       if (cloudEnabled) {
-        const { data } = await supabase.auth.getSession()
+        fetchProviders().then(setProviders)
+        const urlError = readAuthError()
+        const { data, error } = await supabase.auth.getSession()
+        if (urlError || error) toast.error(explainAuthError(urlError || { desc: error.message }), { duration: 10000 })
+        cleanAuthParams()
         const u = fromSupabase(data.session?.user)
         const next = u || readLocal()
         activate(next); setUser(next)
@@ -57,6 +100,8 @@ export function AuthProvider({ children }) {
     user,
     loading,
     cloudEnabled,
+    googleEnabled: cloudEnabled && providers.google,
+    explainAuthError,
     async signInWithEmail(email) {
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } })
       if (error) throw error

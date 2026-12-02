@@ -61,11 +61,11 @@ export default function Symptoms() {
         <section className="card p-5 sm:p-6 h-fit">
           <h2 className="font-display text-xl font-medium text-brand mb-4">Novo registro</h2>
           <div className="grid gap-4">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {QUICK.map((t) => {
                 const on = form.tags.includes(t)
                 return <button key={t} type="button" onClick={() => set({ tags: on ? form.tags.filter((x) => x !== t) : [...form.tags, t] })}
-                  className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${on ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>{t}</button>
+                  className={`min-h-[40px] px-3.5 py-2 rounded-full text-sm border transition-colors ${on ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>{t}</button>
               })}
             </div>
             <Field label="Descrição" aside={<VoiceButton value={form.description} onChange={(v) => set({ description: v })} />}>
