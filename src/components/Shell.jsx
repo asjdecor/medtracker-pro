@@ -153,14 +153,14 @@ export default function Shell({ children }) {
   )
 
   return (
-    <div className="screen-h bg-bg flex relative">
-      <div className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+    <div className="screen-h flex relative">
+      <div className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden bg-bg" aria-hidden="true">
         <img
           src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
           alt=""
-          className="w-full h-full object-cover object-center opacity-[0.09] dark:opacity-[0.06]"
+          className="w-full h-full object-cover object-top sm:object-center opacity-35 dark:opacity-25"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-bg/75 via-bg/55 to-bg/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-bg/45 via-bg/15 to-bg/55" />
       </div>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn-primary">Pular para o conteúdo</a>
       <ReminderEngine />

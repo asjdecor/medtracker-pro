@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   Pill, Bell, Flame, PackageX, Check, SkipForward, Undo2, Clock, ArrowUpRight, Sparkles,
   CalendarDays, Activity, AlertTriangle, Plus, Printer, Stethoscope, Siren, PackagePlus, MessageCircle, Copy,
-  Eye, UserCheck, HardDriveDownload, FileWarning, HeartPulse,
+  Eye, UserCheck, HardDriveDownload, FileWarning, HeartPulse, Camera,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { db, getProfile } from '@/lib/db'
@@ -13,12 +13,13 @@ import { useCollection, useLocalSetting, useNow } from '@/lib/hooks'
 import { slotsForDay, nextSlot, adherence, streak, stockDays, countdown } from '@/lib/schedule'
 import { getActiveCaregiver, setActiveCaregiver, logSlot, undoSlot, logAsNeeded } from '@/lib/doses'
 import { getMedPhoto, onMedPhotosChange } from '@/lib/medPhotos'
-import { expiringPrescriptions, onPrescriptionsChange } from '@/lib/prescriptions'
+import { expiringPrescriptions, fileToCompressedDataUrl, onPrescriptionsChange, savePrescription } from '@/lib/prescriptions'
 import { whatsappHref } from '@/lib/phone'
 import { periodForTime } from '@/lib/prescriptionPrint'
 import { buildMissedDoseAlertText, clearSnooze, formatLateDuration, getAlarmSettings, missedSlots } from '@/lib/reminders'
 import { openSOS } from '@/components/SOSButton'
 import PrescriptionModal from '@/components/PrescriptionModal'
+import CameraCaptureModal from '@/components/CameraCaptureModal'
 import { Empty, Field, IconTile, Modal, Skeleton, Stat, SEVERITY } from '@/components/ui'
 
 function greeting(d) {
@@ -40,12 +41,14 @@ function SectionHeader({ title, subtitle, to, cta }) {
 
 export default function Today() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const now = useNow(1000)
   const meds = useCollection('medications')
   const doses = useCollection('doses')
   const appts = useCollection('appointments')
   const symptoms = useCollection('symptoms')
   const [rxOpen, setRxOpen] = useState(false)
+  const [camOpen, setCamOpen] = useState(false)
   const [restock, setRestock] = useState(null)
   const [restockQty, setRestockQty] = useState('')
   const [profile, setProfile] = useState(null)
@@ -66,6 +69,20 @@ export default function Today() {
   const pharmacy = profile?.pharmacy
   const caregivers = profile?.caregivers || []
   const changeCaregiver = (name) => { setCaregiver(name); setActiveCaregiver(name) }
+
+  const handleRxCaptured = async (file) => {
+    try {
+      const image_data = await fileToCompressedDataUrl(file)
+      savePrescription(user?.id, {
+        title: `Receita · ${new Date().toLocaleDateString('pt-BR')}`,
+        image_data,
+      })
+      toast.success('Foto da receita salva na galeria!')
+    } catch {
+      /* ignore compression error and still pass file to reader */
+    }
+    navigate('/ia', { state: { capturedFile: file } })
+  }
 
   const doRestock = async () => {
     const n = Number(restockQty)
@@ -209,6 +226,7 @@ export default function Today() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button onClick={() => setCamOpen(true)} className="btn-primary btn-sm"><Camera className="w-3.5 h-3.5" />Fotografar receita</button>
           <button onClick={() => setSeniorMode(true)} className="btn-outline btn-sm" title="Versão ampliada para idosos"><Eye className="w-3.5 h-3.5" />Tela simples</button>
           <button onClick={() => setRxOpen(true)} className="btn-outline btn-sm"><Printer className="w-3.5 h-3.5" />Print receituário</button>
           <Link to="/medicos" className="btn-outline btn-sm"><Stethoscope className="w-3.5 h-3.5" />Médicos</Link>
@@ -502,6 +520,13 @@ export default function Today() {
       </div>
 
       <PrescriptionModal open={rxOpen} onClose={() => setRxOpen(false)} />
+      <CameraCaptureModal
+        open={camOpen}
+        onClose={() => setCamOpen(false)}
+        onCapture={handleRxCaptured}
+        title="Fotografar receita médica"
+        hint="Aponte para a receita, toque em Capturar foto e ela já será salva e preparada para leitura."
+      />
       <Modal open={!!restock} onClose={() => setRestock(null)} title="Repor estoque" description={restock ? `${restock.name} · atual: ${restock.stock_qty || 0} un.` : ''}
         footer={<><button className="btn-ghost" onClick={() => setRestock(null)}>Cancelar</button><button className="btn-primary" onClick={doRestock}>Adicionar</button></>}>
         <Field label="Unidades compradas"><input type="number" min="1" className="field" value={restockQty} onChange={(e) => setRestockQty(e.target.value)} placeholder="30" autoFocus /></Field>

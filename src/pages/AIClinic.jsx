@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Sparkles, Upload, Camera, FileText, Loader2, ShieldAlert, Plus, UserPlus, RefreshCw, Send, Mic, MicOff,
@@ -251,13 +251,13 @@ function OfflineHandwritingDecoder({ onPickMed, initialText = '' }) {
 }
 
 // ---------- Prescription ----------
-function PrescriptionPanel() {
+function PrescriptionPanel({ initialFile = null }) {
   const { user } = useAuth()
   const { items: doctors } = useCollection('doctors')
   const { items: meds } = useCollection('medications')
-  const [file, setFile] = useState(null)
+  const [file, setFile] = useState(initialFile)
   const [rotation, setRotation] = useState(0)
-  const [enhancedMode, setEnhancedMode] = useState(false)
+  const [enhancedMode, setEnhancedMode] = useState(Boolean(initialFile))
   const [busy, setBusy] = useState(false)
   const [savingPrint, setSavingPrint] = useState(false)
   const [printSaved, setPrintSaved] = useState(false)
@@ -628,9 +628,11 @@ function ChatPanel() {
 }
 
 export default function AIClinic() {
+  const location = useLocation()
+  const incomingFile = location.state?.capturedFile || null
   const [tab, setTab] = useState('rx')
   const [offlineDraft, setOfflineDraft] = useState(null)
-  const [offlineFile, setOfflineFile] = useState(null)
+  const [offlineFile, setOfflineFile] = useState(incomingFile)
   const [offlineRot, setOfflineRot] = useState(0)
   const [offlineEnh, setOfflineEnh] = useState(true)
   const [offlinePdfText, setOfflinePdfText] = useState('')
@@ -707,7 +709,7 @@ export default function AIClinic() {
                 className={`px-4 sm:px-5 h-10 rounded-full text-sm font-medium whitespace-nowrap ${tab === id ? 'bg-brand text-on-brand' : 'text-sub hover:bg-muted'}`}>{label}</button>
             ))}
           </div>
-          {tab === 'rx' && <PrescriptionPanel />}
+          {tab === 'rx' && <PrescriptionPanel initialFile={incomingFile} />}
           {tab === 'record' && <RecordPanel />}
           {tab === 'inter' && <InteractionsPanel />}
           {tab === 'chat' && <ChatPanel />}

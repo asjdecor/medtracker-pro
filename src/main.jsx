@@ -4,7 +4,24 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App'
 import './index.css'
 
-registerSW({ immediate: true })
+let reloaded = false
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded) return
+    reloaded = true
+    window.location.reload()
+  })
+}
+
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, reg) {
+    if (reg) {
+      reg.update().catch(() => {})
+      setInterval(() => reg.update().catch(() => {}), 60_000)
+    }
+  },
+})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

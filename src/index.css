@@ -47,7 +47,7 @@ body { @apply bg-bg text-ink font-sans antialiased; }
 
 @layer components {
   .label { @apply text-[11px] uppercase tracking-[0.14em] font-medium text-faint; }
-  .card { @apply bg-surface border border-line rounded-3xl; }
+  .card { @apply bg-surface/90 backdrop-blur-md border border-line rounded-3xl; }
   .card-hover { @apply transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-16px_rgb(0_0_0/0.25)]; }
   .field { @apply w-full h-11 px-4 rounded-full bg-surface border border-line text-ink placeholder:text-faint/80 focus:outline-none focus:ring-2 focus:ring-brand/40 focus:border-brand transition; }
   textarea.field { @apply h-auto py-3 rounded-2xl; }

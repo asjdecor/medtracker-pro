@@ -95,18 +95,16 @@ export default function Login() {
             </div>
 
             <div className="mt-6 lg:hidden card overflow-hidden">
-              <div className="flex items-center gap-4 p-4">
-                <img
-                  src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
-                  alt="Casal idoso cuidando da saúde em casa"
-                  className="w-20 h-20 rounded-2xl object-cover object-top shrink-0 border border-line bg-muted"
-                />
-                <div>
-                  <span className="label">Feito para quem cuida</span>
-                  <p className="mt-1 text-xs text-sub leading-relaxed">
-                    Letras ampliadas, assistente por voz, print de receituário e ligação rápida de emergência.
-                  </p>
-                </div>
+              <img
+                src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
+                alt="Casal idoso cuidando da saúde em casa"
+                className="w-full h-48 object-cover object-top bg-muted"
+              />
+              <div className="p-4">
+                <span className="label">Feito para quem cuida</span>
+                <p className="mt-1 text-xs text-sub leading-relaxed">
+                  Letras ampliadas, assistente por voz, câmera para receitas, print de receituário e ligação rápida de emergência.
+                </p>
               </div>
             </div>
 
