@@ -13,6 +13,7 @@ import { groupMedicationsByPeriod, renderPrescriptionPng } from '@/lib/prescript
 import {
   fileToCompressedDataUrl, listPrescriptions, onPrescriptionsChange, removePrescription, savePrescription,
 } from '@/lib/prescriptions'
+import CameraCaptureModal from './CameraCaptureModal'
 import { Modal } from './ui'
 
 export default function PrescriptionModal({ open, onClose, initialDoctorId = '', initialTab = 'sheet' }) {
@@ -35,8 +36,8 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
   const [uploadExpires, setUploadExpires] = useState('')
   const [uploading, setUploading] = useState(false)
   const [zoomed, setZoomed] = useState(null)
+  const [camOpen, setCamOpen] = useState(false)
   const fileRef = useRef(null)
-  const camRef = useRef(null)
 
   if (open !== lastOpen) {
     setLastOpen(open)
@@ -349,15 +350,21 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
                 </datalist>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={uploading} onClick={() => camRef.current?.click()} className="btn-primary btn-sm">
+                <button type="button" disabled={uploading} onClick={() => setCamOpen(true)} className="btn-primary btn-sm">
                   {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />} Fotografar receita
                 </button>
                 <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} className="btn-outline btn-sm">
                   <Upload className="w-4 h-4" /> Enviar print / foto
                 </button>
               </div>
-              <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { handleUploadPrint(e.target.files?.[0]); e.target.value = '' }} />
               <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { handleUploadPrint(e.target.files?.[0]); e.target.value = '' }} />
+              <CameraCaptureModal
+                open={camOpen}
+                onClose={() => setCamOpen(false)}
+                onCapture={handleUploadPrint}
+                title="Fotografar receita médica"
+                hint="Enquadre a receita inteira em local claro e toque em Capturar foto."
+              />
             </div>
 
             {savedPrints.length === 0 ? (

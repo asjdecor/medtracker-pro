@@ -16,6 +16,7 @@ import { fileToCompressedDataUrl, savePrescription } from '@/lib/prescriptions'
 import { useDictation, speak, stopSpeaking, ttsSupported } from '@/lib/voice'
 import MedicationForm from '@/components/MedicationForm'
 import PrescriptionModal from '@/components/PrescriptionModal'
+import CameraCaptureModal from '@/components/CameraCaptureModal'
 import { PageHeader, SEVERITY } from '@/components/ui'
 
 const TABS = [
@@ -36,7 +37,7 @@ function Disclaimer() {
 
 function UploadZone({ file, onFile, camera, rotation = 0, onRotate, enhancedMode = false, onToggleEnhanced }) {
   const input = useRef(null)
-  const cam = useRef(null)
+  const [camOpen, setCamOpen] = useState(false)
   const [drag, setDrag] = useState(false)
   const [preview, setPreview] = useState(null)
   const [enhancedPreview, setEnhancedPreview] = useState(null)
@@ -92,7 +93,7 @@ function UploadZone({ file, onFile, camera, rotation = 0, onRotate, enhancedMode
         <div className="flex flex-col items-center gap-2 text-faint"><Upload className="w-8 h-8 text-brand" /><span className="text-sm">Arraste a foto ou PDF aqui</span></div>
       )}
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {camera && <button type="button" onClick={() => cam.current?.click()} className="btn-primary btn-sm"><Camera className="w-4 h-4" />Tirar foto</button>}
+        {camera && <button type="button" onClick={() => setCamOpen(true)} className="btn-primary btn-sm"><Camera className="w-4 h-4" />Tirar foto</button>}
         <button type="button" onClick={() => input.current?.click()} className="btn-outline btn-sm"><Upload className="w-4 h-4" />{file ? 'Trocar arquivo' : 'Escolher arquivo'}</button>
         {isImage && onRotate && (
           <button type="button" onClick={onRotate} className="btn-outline btn-sm" title="Girar foto 90°">
@@ -110,8 +111,16 @@ function UploadZone({ file, onFile, camera, rotation = 0, onRotate, enhancedMode
           </button>
         )}
       </div>
-      <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+      {camera && (
+        <CameraCaptureModal
+          open={camOpen}
+          onClose={() => setCamOpen(false)}
+          onCapture={(f) => pick(f)}
+          title="Fotografar receita ou exame"
+          hint="Enquadre o documento bem iluminado e toque em Capturar foto."
+        />
+      )}
     </div>
   )
 }

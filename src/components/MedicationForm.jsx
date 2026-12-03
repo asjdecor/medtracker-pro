@@ -8,6 +8,7 @@ import { useCollection } from '@/lib/hooks'
 import { BRAZILIAN_MEDICATIONS, findMedicationInfo, suggestMedicationMatches } from '@/lib/brazilianMedDictionary'
 import { findDuplicateIngredients } from '@/lib/clinicalRules'
 import { compressMedBoxPhoto, getMedPhoto, setMedPhoto } from '@/lib/medPhotos'
+import CameraCaptureModal from './CameraCaptureModal'
 import { Field, Modal, Toggle, VoiceButton } from './ui'
 
 export const FORMS = ['comprimido', 'cápsula', 'gotas', 'xarope', 'solução', 'injeção', 'pomada/creme', 'inalador', 'adesivo', 'outro']
@@ -38,8 +39,8 @@ export default function MedicationForm({ open, onClose, initial, onSaved }) {
   const [newTime, setNewTime] = useState('12:00')
   const [photo, setPhoto] = useState(null)
   const [photoDirty, setPhotoDirty] = useState(false)
+  const [camOpen, setCamOpen] = useState(false)
   const photoFileRef = useRef(null)
-  const photoCamRef = useRef(null)
   const { items: doctors } = useCollection('doctors')
   const { items: allMeds } = useCollection('medications')
   const editing = Boolean(initial?.id)
@@ -163,7 +164,7 @@ export default function MedicationForm({ open, onClose, initial, onSaved }) {
             <div className="text-xs text-faint">Ajuda a identificar o remédio certo na hora de tomar.</div>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => photoCamRef.current?.click()} className="btn-outline btn-sm"><Camera className="w-3.5 h-3.5" /> Foto</button>
+            <button type="button" onClick={() => setCamOpen(true)} className="btn-outline btn-sm"><Camera className="w-3.5 h-3.5" /> Foto</button>
             <button type="button" onClick={() => photoFileRef.current?.click()} className="btn-outline btn-sm"><Upload className="w-3.5 h-3.5" /> Galeria</button>
             {photo && (
               <button type="button" onClick={() => { setPhoto(null); setPhotoDirty(true) }} className="btn-danger btn-sm px-2.5" aria-label="Remover foto">
@@ -171,8 +172,14 @@ export default function MedicationForm({ open, onClose, initial, onSaved }) {
               </button>
             )}
           </div>
-          <input ref={photoCamRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
           <input ref={photoFileRef} type="file" accept="image/*" hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = '' }} />
+          <CameraCaptureModal
+            open={camOpen}
+            onClose={() => setCamOpen(false)}
+            onCapture={pickPhoto}
+            title="Foto da caixa ou comprimido"
+            hint="Enquadre o rótulo da caixa ou o comprimido para identificá-lo facilmente."
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
