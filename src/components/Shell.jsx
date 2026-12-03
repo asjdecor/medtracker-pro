@@ -8,7 +8,7 @@ import {
 import { useAuth } from '@/lib/auth'
 import { useCollection, useLocalSetting } from '@/lib/hooks'
 import {
-  dueSlots, getAlarmSettings, missedSlots, notify, playAlarmChime, updateAppBadge, vibrateAlarm,
+  dueSlots, getAlarmSettings, isWithinQuietHours, missedSlots, notify, playAlarmChime, updateAppBadge, vibrateAlarm,
 } from '@/lib/reminders'
 import { nextSlot } from '@/lib/schedule'
 import { speak } from '@/lib/voice'
@@ -81,12 +81,15 @@ function ReminderEngine() {
 
       const { allMissedToday, newlyMissed } = missedSlots(meds, doses, now, settings.missedGraceMin)
       updateAppBadge(allMissedToday.length)
+      const quiet = isWithinQuietHours(now, settings)
 
       if (newlyMissed.length) {
         const names = newlyMissed.map((s) => `${s.med.name} (${s.time})`).join(', ')
-        notify('Dose ainda não tomada', `Você ainda não registrou: ${names}`, `missed-${newlyMissed[0].key}`)
+        if (!quiet) {
+          notify('Dose ainda não tomada', `Você ainda não registrou: ${names}`, `missed-${newlyMissed[0].key}`)
+        }
         toast.warning(`⏰ Dose não registrada: ${names}`, { duration: 15000 })
-        if (!due.length) {
+        if (!due.length && !quiet) {
           if (settings.soundEnabled) playAlarmChime('missed')
           vibrateAlarm('missed')
           if (settings.voiceEnabled) {

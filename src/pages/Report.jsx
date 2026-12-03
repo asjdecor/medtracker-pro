@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth'
 import { getProfile } from '@/lib/db'
 import { useCollection } from '@/lib/hooks'
 import { adherence, medTimes, slotsForDay } from '@/lib/schedule'
+import { correlateSymptomsWithMeds } from '@/lib/clinicalRules'
 import { SEVERITY } from '@/components/ui'
 
 const PERIODS = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias']]
@@ -36,7 +37,14 @@ export default function Report() {
     return { m, due, taken, skipped, missed: due - taken - skipped, pct: due ? Math.round((taken / due) * 100) : null }
   }), [meds.items, doses.items, days])
   const prnLogs = doses.items.filter((d) => d.as_needed && new Date(d.at) >= since)
-  const sx = symptoms.items.filter((s) => new Date(s.created_at) >= since).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const sx = symptoms.items
+    .filter((s) => (!s.kind || s.kind === 'symptom') && new Date(s.created_at) >= since)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const vitals = symptoms.items
+    .filter((s) => s.kind === 'vital' && new Date(s.created_at) >= since)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const correlations = useMemo(() => correlateSymptomsWithMeds(sx, meds.items), [sx, meds.items])
+  const vaccines = profile?.vaccines || []
   const visits = appts.items.filter((a) => new Date(a.date_time) >= since).sort((a, b) => a.date_time.localeCompare(b.date_time))
 
   const share = async () => {
@@ -45,8 +53,14 @@ export default function Report() {
       `Adesão geral: ${stats.pct ?? '—'}% (${stats.taken}/${stats.due} doses)`,
       '', 'Medicamentos:',
       ...perMed.map(({ m, pct, missed }) => `• ${m.name} ${m.dosage || ''} — ${medTimes(m).join(', ')} — adesão ${pct ?? '—'}%, ${missed} esquecida(s)`),
+      vitals.length ? '\nSinais vitais recentes:' : '',
+      ...vitals.slice(0, 10).map((v) => `• ${new Date(v.created_at).toLocaleDateString('pt-BR')}: ${v.description}`),
       sx.length ? '\nSintomas:' : '',
       ...sx.slice(0, 15).map((s) => `• ${new Date(s.created_at).toLocaleDateString('pt-BR')}: ${s.description} (${s.intensity ?? s.severity}/10)`),
+      correlations.length ? '\nRadar Sintoma × Medicação:' : '',
+      ...correlations.slice(0, 6).map((c) => `• ${c.medName} × "${c.symptom}" — ${c.reason}`),
+      vaccines.length ? '\nVacinas:' : '',
+      ...vaccines.slice(0, 8).map((v) => `• ${v.name}${v.date ? ` (${new Date(`${v.date}T12:00`).toLocaleDateString('pt-BR')})` : ''}`),
     ].filter((l) => l !== '').join('\n')
     try {
       if (navigator.share) await navigator.share({ title: 'Relatório MedTracker', text })
@@ -113,6 +127,20 @@ export default function Report() {
           {prnLogs.length > 0 && <p className="text-sm mt-3"><span className="text-faint">Uso “se necessário” no período:</span> {Object.entries(prnLogs.reduce((acc, d) => ({ ...acc, [d.med_name]: (acc[d.med_name] || 0) + 1 }), {})).map(([n, c]) => `${n} (${c}x)`).join(', ')}</p>}
         </section>
 
+        {vitals.length > 0 && (
+          <section>
+            <h2 className="font-display text-lg font-medium text-brand mb-3">Sinais vitais registrados ({vitals.length})</h2>
+            <ul className="divide-y divide-line">
+              {vitals.slice(0, 20).map((v) => (
+                <li key={v.id} className="py-2.5 flex gap-3 text-sm">
+                  <span className="w-24 shrink-0 text-faint tabular-nums">{new Date(v.created_at).toLocaleDateString('pt-BR')}</span>
+                  <span className="flex-1">{v.description}{v.notes && <span className="text-faint"> · {v.notes}</span>}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <section>
           <h2 className="font-display text-lg font-medium text-brand mb-3">Sintomas registrados ({sx.length})</h2>
           {sx.length === 0 ? <p className="text-sm text-faint">Nenhum sintoma no período.</p> : (
@@ -127,6 +155,34 @@ export default function Report() {
             </ul>
           )}
         </section>
+
+        {correlations.length > 0 && (
+          <section>
+            <h2 className="font-display text-lg font-medium text-brand mb-3">Radar Sintoma × Medicamento</h2>
+            <ul className="space-y-1.5 text-sm">
+              {correlations.map((c) => (
+                <li key={`${c.symptomId}-${c.medName}`}>
+                  <b>{c.medName}</b> × “{c.symptom}” ({new Date(c.date).toLocaleDateString('pt-BR')}): <span className="text-sub">{c.reason}</span>.
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {vaccines.length > 0 && (
+          <section>
+            <h2 className="font-display text-lg font-medium text-brand mb-3">Carteirinha de Vacinas ({vaccines.length})</h2>
+            <ul className="space-y-1.5 text-sm">
+              {vaccines.map((v) => (
+                <li key={v.id}>
+                  <b>{v.name}</b> — aplicada em {v.date ? new Date(`${v.date}T12:00`).toLocaleDateString('pt-BR') : '—'}
+                  {v.next_date && ` · reforço em ${new Date(`${v.next_date}T12:00`).toLocaleDateString('pt-BR')}`}
+                  {v.unit && ` · ${v.unit}`}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {visits.length > 0 && (
           <section>

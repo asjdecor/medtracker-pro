@@ -200,6 +200,12 @@ export default function Doctors() {
               <Phone className="w-3.5 h-3.5 text-brand" /> {c.name || 'Contato'}{c.relation ? ` (${c.relation})` : ''} · {formatPhone(c.phone)}
             </a>
           ))}
+          <a href="https://www.google.com/maps/search/pronto+socorro+hospital+proximo" target="_blank" rel="noreferrer" className="btn-outline btn-sm bg-surface">
+            <MapPin className="w-3.5 h-3.5 text-danger" /> Pronto-socorro próximo
+          </a>
+          <a href="https://www.google.com/maps/search/farmacia+24h+proxima" target="_blank" rel="noreferrer" className="btn-outline btn-sm bg-surface">
+            <MapPin className="w-3.5 h-3.5 text-brand" /> Farmácia 24h próxima
+          </a>
         </div>
       </section>
 

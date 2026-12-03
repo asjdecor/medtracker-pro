@@ -10,6 +10,16 @@ const base = process.env.REPO_NAME ? `/${process.env.REPO_NAME}/` : process.env.
 export default defineConfig({
   base,
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('recharts') || id.includes('d3-')) return 'charts'
+          if (id.includes('@anthropic-ai')) return 'ai-sdk'
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

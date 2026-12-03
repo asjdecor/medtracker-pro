@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaJSONSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/beta/json-schema'
 import { prepareDualPrescriptionImages } from './imageEnhancer'
+import { extractTextFromPdfFile } from './pdfTextExtractor'
 
 /*
  * Clinical AI features, called straight from the browser with the user's own API key.
@@ -255,9 +256,12 @@ const INTERACTIONS = obj({
 
 // ---------- public API ----------
 export async function analyzePrescription(file, { rotationDeg = 0, knownMeds = [], profile = null } = {}) {
+  const isPdf = file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')
+  const pdfTextHint = isPdf ? await extractTextFromPdfFile(file).catch(() => '') : ''
   const parts = await fileParts(file, { dualHandwriting: true, rotationDeg })
   const hasDual = parts.length > 1
   const contextHints = [
+    pdfTextHint ? `Texto digital extraído diretamente do PDF (use como referência exata se legível):\n${pdfTextHint.slice(0, 4000)}` : '',
     knownMeds.length ? `Medicamentos já cadastrados do paciente (use apenas como apoio para desambiguar letra parecida se fizer sentido clínico): ${knownMeds.map((m) => m.name).join(', ')}.` : '',
     profile?.conditions ? `Condições conhecidas do paciente: ${profile.conditions}.` : '',
     profile?.allergies ? `Alergias: ${profile.allergies}.` : '',

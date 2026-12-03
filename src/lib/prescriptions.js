@@ -27,6 +27,7 @@ export function savePrescription(userId, item) {
     doctor_name: item.doctor_name || '',
     doctor_crm: item.doctor_crm || '',
     date: item.date || new Date().toISOString().slice(0, 10),
+    expires_at: item.expires_at || '',
     medications: Array.isArray(item.medications) ? item.medications : [],
     notes: item.notes || '',
     image_data: item.image_data || '',
@@ -35,6 +36,19 @@ export function savePrescription(userId, item) {
   localStorage.setItem(keyFor(userId), JSON.stringify(updated))
   emit()
   return next
+}
+
+export function expiringPrescriptions(userId, withinDays = 7, now = new Date()) {
+  const rows = listPrescriptions(userId).filter((r) => r.expires_at)
+  const todayMs = new Date(now.toDateString()).getTime()
+  return rows
+    .map((r) => {
+      const expMs = new Date(`${r.expires_at}T00:00`).getTime()
+      const daysLeft = Math.round((expMs - todayMs) / 86400000)
+      return { ...r, daysLeft }
+    })
+    .filter((r) => r.daysLeft <= withinDays)
+    .sort((a, b) => a.daysLeft - b.daysLeft)
 }
 
 export function removePrescription(userId, id) {

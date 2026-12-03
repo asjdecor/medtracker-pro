@@ -1,4 +1,4 @@
-import { slotsForDay, ymd, medTimes } from './schedule'
+import { slotsForDay, ymd, medTimes } from './schedule.js'
 
 // Offline-first dose reminders, Web Audio chime, snooze, and missed-dose tracking.
 const SENT_KEY = 'mt.notified'
@@ -10,12 +10,33 @@ const readSet = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k)
 const writeSet = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s].slice(-300))) } catch { /* ignore */ } }
 
 export function getAlarmSettings() {
-  const defaults = { soundEnabled: true, voiceEnabled: false, missedGraceMin: 30, snoozeMin: 10 }
+  const defaults = {
+    soundEnabled: true,
+    voiceEnabled: false,
+    missedGraceMin: 30,
+    snoozeMin: 10,
+    quietEnabled: true,
+    quietStart: '22:00',
+    quietEnd: '07:00',
+  }
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem(ALARM_SETTINGS_KEY) || '{}') }
   } catch {
     return defaults
   }
+}
+
+export function isWithinQuietHours(now = new Date(), settings = getAlarmSettings()) {
+  if (!settings.quietEnabled) return false
+  const toMin = (s) => {
+    const [h, m] = String(s || '00:00').split(':').map(Number)
+    return (h || 0) * 60 + (m || 0)
+  }
+  const cur = now.getHours() * 60 + now.getMinutes()
+  const start = toMin(settings.quietStart || '22:00')
+  const end = toMin(settings.quietEnd || '07:00')
+  if (start === end) return false
+  return start > end ? (cur >= start || cur < end) : (cur >= start && cur < end)
 }
 
 export function saveAlarmSettings(patch) {

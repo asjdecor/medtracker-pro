@@ -24,6 +24,14 @@ const activeOn = (m, day) => {
   const d = ymd(day)
   if (m.start_date && d < m.start_date) return false
   if (m.end_date && d > m.end_date) return false
+  if (Array.isArray(m.days_of_week) && m.days_of_week.length > 0 && !m.days_of_week.includes(day.getDay())) {
+    return false
+  }
+  if (m.alternate_days) {
+    const anchorStr = m.start_date || (m.created_at ? m.created_at.slice(0, 10) : d)
+    const diffDays = Math.round((dayStart(day) - new Date(`${anchorStr}T00:00`)) / 86400000)
+    if (Math.abs(diffDays) % 2 !== 0) return false
+  }
   return true
 }
 
@@ -95,12 +103,19 @@ export function streak(meds, doses, now = new Date()) {
   return n
 }
 
-// Days of stock left given the daily schedule.
+// Days of stock left given the daily/weekly/alternate-day schedule.
 export function stockDays(m) {
   if (m.stock_qty == null || m.stock_qty === '') return null
-  const perDay = medTimes(m).length * (Number(m.dose_qty) || 1)
-  if (!perDay) return null
-  return Math.floor(Number(m.stock_qty) / perDay)
+  const perIntakeDay = medTimes(m).length * (Number(m.dose_qty) || 1)
+  if (!perIntakeDay) return null
+  let avgPerDay = perIntakeDay
+  if (Array.isArray(m.days_of_week) && m.days_of_week.length > 0) {
+    avgPerDay = perIntakeDay * (m.days_of_week.length / 7)
+  } else if (m.alternate_days) {
+    avgPerDay = perIntakeDay / 2
+  }
+  if (!avgPerDay) return null
+  return Math.floor(Number(m.stock_qty) / avgPerDay)
 }
 
 export function countdown(target, now) {

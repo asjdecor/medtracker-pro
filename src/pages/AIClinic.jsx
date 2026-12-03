@@ -11,6 +11,7 @@ import { db, getProfile } from '@/lib/db'
 import { useCollection } from '@/lib/hooks'
 import { generateEnhancedPreviewUrl } from '@/lib/imageEnhancer'
 import { decodePrescriptionLineOffline, MEDICAL_ABBREVIATIONS, suggestMedicationMatches } from '@/lib/brazilianMedDictionary'
+import { extractTextFromPdfFile } from '@/lib/pdfTextExtractor'
 import { fileToCompressedDataUrl, savePrescription } from '@/lib/prescriptions'
 import { useDictation, speak, stopSpeaking, ttsSupported } from '@/lib/voice'
 import MedicationForm from '@/components/MedicationForm'
@@ -132,8 +133,13 @@ const CONFIDENCE = {
 }
 
 // Offline/manual handwriting decoder + Brazilian clinical dictionary helper
-function OfflineHandwritingDecoder({ onPickMed }) {
-  const [text, setText] = useState('')
+function OfflineHandwritingDecoder({ onPickMed, initialText = '' }) {
+  const [text, setText] = useState(initialText)
+  const [lastInitial, setLastInitial] = useState(initialText)
+  if (initialText !== lastInitial) {
+    setLastInitial(initialText)
+    if (initialText) setText(initialText)
+  }
   const [showAbbr, setShowAbbr] = useState(false)
   const [decoded, setDecoded] = useState([])
 
@@ -618,8 +624,23 @@ export default function AIClinic() {
   const [offlineFile, setOfflineFile] = useState(null)
   const [offlineRot, setOfflineRot] = useState(0)
   const [offlineEnh, setOfflineEnh] = useState(true)
+  const [offlinePdfText, setOfflinePdfText] = useState('')
   const ready = aiReady()
   const s = getAISettings()
+
+  const pickOfflineFile = async (f) => {
+    setOfflineFile(f)
+    setOfflineRot(0)
+    if (f && (f.type === 'application/pdf' || f.name?.toLowerCase().endsWith('.pdf'))) {
+      const extracted = await extractTextFromPdfFile(f).catch(() => '')
+      if (extracted) {
+        setOfflinePdfText(extracted)
+        toast.success('Texto da receita digital extraído do PDF!')
+      } else {
+        toast('PDF escaneado sem texto selecionável. Use a foto ou digite abaixo.')
+      }
+    }
+  }
 
   return (
     <div className="fade-up">
@@ -647,7 +668,7 @@ export default function AIClinic() {
             <h2 className="font-display text-xl font-medium text-brand mt-0.5 mb-4">Realce a foto da receita e decifre offline</h2>
             <UploadZone
               file={offlineFile}
-              onFile={(f) => { setOfflineFile(f); setOfflineRot(0) }}
+              onFile={pickOfflineFile}
               camera
               rotation={offlineRot}
               onRotate={() => setOfflineRot((r) => (r + 90) % 360)}
@@ -657,6 +678,7 @@ export default function AIClinic() {
           </div>
 
           <OfflineHandwritingDecoder
+            initialText={offlinePdfText}
             onPickMed={(m) => setOfflineDraft({
               name: m.name, dosage: m.dosage, form: m.form || 'comprimido', notes: m.instructions,
               with_food: m.with_food, schedule: m.as_needed ? 'prn' : 'times',

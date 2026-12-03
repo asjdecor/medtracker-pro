@@ -1,8 +1,25 @@
 // Client-side high-DPI PNG generator for printable prescription sheets ("Print de Receituário")
 // and Emergency Cards. Works 100% offline with zero external dependencies.
 
-import { medTimes } from './schedule'
-import { formatPhone } from './phone'
+import { medTimes } from './schedule.js'
+import { formatPhone } from './phone.js'
+import { drawQrOnCanvas } from './qrCode.js'
+
+export function buildEmergencyQrPayload({ patientName, profile, medications = [], doctors = [] }) {
+  const active = medications.filter((m) => m.active)
+  const contacts = (profile?.emergency_contacts || []).filter((c) => c.phone)
+  const docs = doctors.filter((d) => d.phone || d.emergency_phone).slice(0, 2)
+  return [
+    `EMERGENCIA: ${patientName || 'Paciente'}`,
+    profile?.birth_date ? `Nasc: ${new Date(profile.birth_date + 'T12:00').toLocaleDateString('pt-BR')}` : '',
+    profile?.blood_type ? `Sangue: ${profile.blood_type}` : '',
+    profile?.allergies ? `ALERGIAS: ${profile.allergies}` : 'Alergias: Nenhuma informada',
+    profile?.conditions ? `Condicoes: ${profile.conditions}` : '',
+    active.length ? `Em uso: ${active.map((m) => `${m.name}${m.dosage ? ` ${m.dosage}` : ''}`).join(', ')}` : '',
+    contacts.length ? `Avisar: ${contacts.map((c) => `${c.name || 'Contato'} ${formatPhone(c.phone)}`).join('; ')}` : '',
+    docs.length ? `Medico: ${docs.map((d) => `${d.name} ${formatPhone(d.emergency_phone || d.phone)}`).join('; ')}` : '',
+  ].filter(Boolean).join('\n')
+}
 
 function wrapText(ctx, text, maxWidth) {
   const words = String(text || '').split(/\s+/).filter(Boolean)
@@ -383,6 +400,21 @@ export async function renderEmergencyCardPng({ patientName, profile, medications
     ctx.font = '400 22px Inter, system-ui, sans-serif'
     ctx.fillText(`Nascimento: ${new Date(profile.birth_date + 'T12:00').toLocaleDateString('pt-BR')}`, PAD, 160)
   }
+
+  // Offline QR Code in top-right area
+  const qrPayload = buildEmergencyQrPayload({ patientName, profile, medications, doctors })
+  roundRect(ctx, W - PAD - 170, 224, 170, 196, 16)
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fill()
+  ctx.strokeStyle = '#DCE0D6'
+  ctx.lineWidth = 1.5
+  ctx.stroke()
+  drawQrOnCanvas(ctx, qrPayload, W - PAD - 160, 232, 150)
+  ctx.fillStyle = '#6B7771'
+  ctx.font = '600 12px Inter, system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.fillText('QR OFFLINE SOCORRO', W - PAD - 85, 408)
+  ctx.textAlign = 'left'
 
   let y = 236
 

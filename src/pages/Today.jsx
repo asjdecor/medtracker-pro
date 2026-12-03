@@ -5,12 +5,15 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import {
   Pill, Bell, Flame, PackageX, Check, SkipForward, Undo2, Clock, ArrowUpRight, Sparkles,
   CalendarDays, Activity, AlertTriangle, Plus, Printer, Stethoscope, Siren, PackagePlus, MessageCircle, Copy,
+  Eye, UserCheck, HardDriveDownload, FileWarning, HeartPulse,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { db, getProfile } from '@/lib/db'
-import { useCollection, useNow } from '@/lib/hooks'
+import { useCollection, useLocalSetting, useNow } from '@/lib/hooks'
 import { slotsForDay, nextSlot, adherence, streak, stockDays, countdown } from '@/lib/schedule'
-import { logSlot, undoSlot, logAsNeeded } from '@/lib/doses'
+import { getActiveCaregiver, setActiveCaregiver, logSlot, undoSlot, logAsNeeded } from '@/lib/doses'
+import { getMedPhoto, onMedPhotosChange } from '@/lib/medPhotos'
+import { expiringPrescriptions, onPrescriptionsChange } from '@/lib/prescriptions'
 import { whatsappHref } from '@/lib/phone'
 import { periodForTime } from '@/lib/prescriptionPrint'
 import { buildMissedDoseAlertText, clearSnooze, formatLateDuration, getAlarmSettings, missedSlots } from '@/lib/reminders'
@@ -45,12 +48,24 @@ export default function Today() {
   const [rxOpen, setRxOpen] = useState(false)
   const [restock, setRestock] = useState(null)
   const [restockQty, setRestockQty] = useState('')
-  const [emergencyContacts, setEmergencyContacts] = useState([])
+  const [profile, setProfile] = useState(null)
+  const [seniorMode, setSeniorMode] = useLocalSetting('mt.seniorMode', false)
+  const [caregiver, setCaregiver] = useState(getActiveCaregiver)
+  const [photoTick, setPhotoTick] = useState(0)
+  const [rxTick, setRxTick] = useState(0)
+  const [hideBackupHint, setHideBackupHint] = useState(false)
   const loading = meds.loading || doses.loading
 
   useEffect(() => {
-    getProfile().then((p) => setEmergencyContacts((p?.emergency_contacts || []).filter((c) => c.phone))).catch(() => {})
+    getProfile().then((p) => setProfile(p || {})).catch(() => {})
   }, [])
+  useEffect(() => onMedPhotosChange(() => setPhotoTick((n) => n + 1)), [])
+  useEffect(() => onPrescriptionsChange(() => setRxTick((n) => n + 1)), [])
+
+  const emergencyContacts = useMemo(() => (profile?.emergency_contacts || []).filter((c) => c.phone), [profile])
+  const pharmacy = profile?.pharmacy
+  const caregivers = profile?.caregivers || []
+  const changeCaregiver = (name) => { setCaregiver(name); setActiveCaregiver(name) }
 
   const doRestock = async () => {
     const n = Number(restockQty)
@@ -73,12 +88,20 @@ export default function Today() {
   const prn = meds.items.filter((m) => m.active && m.as_needed)
   const upcoming = appts.items.filter((a) => new Date(a.date_time) >= new Date(now.toDateString())).sort((a, b) => a.date_time.localeCompare(b.date_time)).slice(0, 3)
   const recentSymptoms = [...symptoms.items].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3)
+  const expiringRx = useMemo(() => expiringPrescriptions(user?.id, 7), [user?.id, rxTick, minute]) // eslint-disable-line react-hooks/exhaustive-deps
+  const needsBackup = useMemo(() => {
+    if (hideBackupHint || meds.items.length === 0) return false
+    try {
+      const ts = Number(localStorage.getItem('mt.lastBackupAt') || 0)
+      return !ts || (minute * 60000 - ts) > 14 * 86400000
+    } catch { return false }
+  }, [hideBackupHint, meds.items.length, minute])
 
   const done = today.filter((s) => s.log?.status === 'taken').length
   const act = async (slot, status) => {
     try {
       clearSnooze(slot.key)
-      await logSlot(slot, status)
+      await logSlot(slot, status, caregiver)
       toast.success(status === 'taken' ? `${slot.med.name} marcado como tomado` : `${slot.med.name} pulado`)
     } catch { toast.error('Não foi possível registrar') }
   }
@@ -100,10 +123,84 @@ export default function Today() {
   }
 
   const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }).format(now)
+  const pendingToday = today.find((s) => !s.log)
+  const seniorTarget = pendingToday || next
+  const seniorPhoto = seniorTarget ? getMedPhoto(user?.id, seniorTarget.med.id) : null
+  void photoTick
+
+  if (seniorMode) {
+    return (
+      <div className="fade-up max-w-xl mx-auto space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <span className="label">{greeting(now)}, {user?.name?.split(' ')[0]}</span>
+            <h1 className="font-display text-2xl font-semibold text-brand mt-0.5 capitalize">{dateFmt}</h1>
+          </div>
+          <button onClick={() => setSeniorMode(false)} className="btn-outline btn-sm shrink-0">
+            <Eye className="w-3.5 h-3.5" /> Modo completo
+          </button>
+        </div>
+
+        <div className="card p-6 sm:p-8 text-center border-brand/25">
+          <div className="text-sm font-medium text-faint uppercase tracking-widest">
+            {pendingToday ? 'Sua próxima dose agora' : next ? `Próxima dose ${countdown(next.at, now)}` : 'Tudo em dia hoje'}
+          </div>
+          {seniorTarget ? (
+            <>
+              {seniorPhoto && (
+                <img src={seniorPhoto} alt={seniorTarget.med.name} className="w-28 h-28 mx-auto mt-4 rounded-2xl object-cover border border-line" />
+              )}
+              <div className="font-display text-5xl font-bold text-brand tabular-nums mt-4">{seniorTarget.time}</div>
+              <h2 className="font-display text-3xl font-semibold mt-2">{seniorTarget.med.name}</h2>
+              <p className="text-base text-sub mt-1">
+                {seniorTarget.med.dosage || '1 dose'}{seniorTarget.med.with_food ? ' · tomar com alimento' : ''}
+              </p>
+              {pendingToday && (
+                <button
+                  onClick={() => act(pendingToday, 'taken')}
+                  className="btn-primary w-full h-16 text-xl font-bold mt-6 rounded-2xl"
+                >
+                  <Check className="w-6 h-6" /> JÁ TOMEI AGORA
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="text-lg text-sub mt-4">Você já concluiu os medicamentos de hoje ({done}/{today.length}).</p>
+          )}
+        </div>
+
+        {missed.allMissedToday.length > 0 && (
+          <div className="card p-5 border-danger/40 bg-danger/[0.04] space-y-3">
+            <div className="text-base font-semibold text-danger">Doses atrasadas hoje ({missed.allMissedToday.length})</div>
+            {missed.allMissedToday.map((s) => (
+              <div key={s.key} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface border border-danger/25">
+                <div>
+                  <div className="font-semibold text-base">{s.med.name}</div>
+                  <div className="text-xs text-danger">Horário das {s.time}</div>
+                </div>
+                <button onClick={() => act(s, 'taken')} className="btn-primary h-11 px-4 text-sm font-bold">
+                  <Check className="w-4 h-4" /> JÁ TOMEI
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <button onClick={openSOS} className="btn w-full h-16 bg-danger text-white text-lg font-bold rounded-2xl hover:opacity-95">
+          <Siren className="w-6 h-6" /> PEDIR AJUDA / SOS
+        </button>
+
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <Link to="/medicamentos" className="btn-outline justify-center"><Pill className="w-4 h-4" /> Ver remédios ({today.length})</Link>
+          <Link to="/medicos" className="btn-outline justify-center"><Stethoscope className="w-4 h-4" /> Ligar p/ médico</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fade-up">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
         <div>
           <span className="label">{greeting(now)}, {user?.name?.split(' ')[0]}</span>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-brand mt-1 first-letter:uppercase">{dateFmt}</h1>
@@ -112,6 +209,7 @@ export default function Today() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button onClick={() => setSeniorMode(true)} className="btn-outline btn-sm" title="Versão ampliada para idosos"><Eye className="w-3.5 h-3.5" />Tela simples</button>
           <button onClick={() => setRxOpen(true)} className="btn-outline btn-sm"><Printer className="w-3.5 h-3.5" />Print receituário</button>
           <Link to="/medicos" className="btn-outline btn-sm"><Stethoscope className="w-3.5 h-3.5" />Médicos</Link>
           <button onClick={openSOS} className="btn btn-sm bg-danger text-white hover:opacity-95"><Siren className="w-3.5 h-3.5" />SOS</button>
@@ -121,6 +219,53 @@ export default function Today() {
           </div>
         </div>
       </div>
+
+      {(caregivers.length > 0 || caregiver) && (
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-sub font-medium"><UserCheck className="w-3.5 h-3.5 text-brand" /> Quem está registrando:</span>
+          <button type="button" onClick={() => changeCaregiver('')}
+            className={`px-3 py-1 rounded-full border ${!caregiver ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>
+            Paciente
+          </button>
+          {caregivers.map((c) => (
+            <button key={c} type="button" onClick={() => changeCaregiver(c)}
+              className={`px-3 py-1 rounded-full border ${caregiver === c ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>
+              {c}
+            </button>
+          ))}
+          {caregiver && !caregivers.includes(caregiver) && (
+            <span className="chip bg-brand text-on-brand border-brand">{caregiver}</span>
+          )}
+        </div>
+      )}
+
+      {(expiringRx.length > 0 || needsBackup) && (
+        <div className="mb-6 grid gap-2 sm:grid-cols-2">
+          {expiringRx.length > 0 && (
+            <div className="card p-3.5 border-warn/40 bg-warn/10 flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <FileWarning className="w-4 h-4 text-warn shrink-0" />
+                <span className="truncate">
+                  <b>Receita {expiringRx[0].daysLeft < 0 ? 'vencida' : expiringRx[0].daysLeft === 0 ? 'vence hoje' : `vence em ${expiringRx[0].daysLeft}d`}</b>: {expiringRx[0].title}
+                </span>
+              </div>
+              <button type="button" onClick={() => setRxOpen(true)} className="btn-outline btn-sm shrink-0 bg-surface">Ver</button>
+            </div>
+          )}
+          {needsBackup && (
+            <div className="card p-3.5 border-brand/25 bg-muted/60 flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <HardDriveDownload className="w-4 h-4 text-brand shrink-0" />
+                <span className="truncate">Faça um backup dos seus dados locais por segurança.</span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Link to="/perfil#dados" className="btn-outline btn-sm bg-surface">Backup</Link>
+                <button type="button" onClick={() => setHideBackupHint(true)} className="btn-ghost btn-sm px-2">Depois</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         <Stat label="Próxima dose" tone="accent" icon={<Bell className="w-4 h-4" />}
@@ -207,15 +352,21 @@ export default function Today() {
               {today.map((s) => {
                 const late = !s.log && s.at < now && now - s.at > 30 * 60000
                 const status = s.log?.status
+                const photo = getMedPhoto(user?.id, s.med.id)
                 return (
                   <li key={s.key} className="flex items-center gap-3 sm:gap-4 py-3 border-b border-line last:border-0">
                     <div className={`w-14 text-center font-display tabular-nums font-semibold ${status === 'taken' ? 'text-ok' : late ? 'text-danger' : 'text-brand'}`}>{s.time}</div>
-                    <IconTile tone={status === 'taken' ? 'ok' : late ? 'danger' : 'brand'}>{status === 'taken' ? <Check className="w-4 h-4" /> : <Pill className="w-4 h-4" />}</IconTile>
+                    {photo ? (
+                      <img src={photo} alt="" className="w-10 h-10 rounded-xl object-cover border border-line shrink-0" />
+                    ) : (
+                      <IconTile tone={status === 'taken' ? 'ok' : late ? 'danger' : 'brand'}>{status === 'taken' ? <Check className="w-4 h-4" /> : <Pill className="w-4 h-4" />}</IconTile>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className={`font-medium truncate ${status ? 'text-faint' : ''} ${status === 'skipped' ? 'line-through' : ''}`}>{s.med.name}</div>
                       <div className="text-xs text-faint truncate">
                         {periodForTime(s.time)} · {s.med.dosage || 'dose'}{s.med.with_food ? ' · com alimento' : ''}
                         {status === 'taken' && ` · tomado às ${new Date(s.log.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+                        {status === 'taken' && s.log?.taken_by && ` · por ${s.log.taken_by}`}
                         {status === 'skipped' && ' · pulado'}
                         {late && ' · atrasado'}
                       </div>
@@ -264,15 +415,23 @@ export default function Today() {
           )}
           {lowStock.length > 0 && (
             <div className="mt-5 space-y-2">
-              {lowStock.map((m) => (
-                <div key={m.id} className="flex items-center gap-2 rounded-2xl bg-danger/10 text-danger p-3 text-xs">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span className="flex-1"><b>{m.name}</b>: {stockDays(m) === 0 ? 'acabou' : `restam ~${stockDays(m)} dia(s)`}.</span>
-                  <button type="button" onClick={() => { setRestock(m); setRestockQty('') }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-danger/30 text-danger font-medium hover:bg-danger hover:text-white transition">
-                    <PackagePlus className="w-3 h-3" /> Repor
-                  </button>
-                </div>
-              ))}
+              {lowStock.map((m) => {
+                const pharmWa = pharmacy?.phone ? whatsappHref(pharmacy.phone, `Olá${pharmacy.name ? ` (${pharmacy.name})` : ''}! Gostaria de encomendar ${m.name}${m.dosage ? ` ${m.dosage}` : ''} — paciente ${user?.name || ''}.`) : null
+                return (
+                  <div key={m.id} className="flex flex-wrap items-center gap-2 rounded-2xl bg-danger/10 text-danger p-3 text-xs">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 min-w-[120px]"><b>{m.name}</b>: {stockDays(m) === 0 ? 'acabou' : `restam ~${stockDays(m)} dia(s)`}.</span>
+                    {pharmWa && (
+                      <a href={pharmWa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-brand/30 text-brand font-medium hover:bg-brand hover:text-white transition">
+                        <MessageCircle className="w-3 h-3" /> Pedir
+                      </a>
+                    )}
+                    <button type="button" onClick={() => { setRestock(m); setRestockQty('') }} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-danger/30 text-danger font-medium hover:bg-danger hover:text-white transition">
+                      <PackagePlus className="w-3 h-3" /> Repor
+                    </button>
+                  </div>
+                )
+              })}
             </div>
           )}
         </section>
@@ -285,12 +444,25 @@ export default function Today() {
             <Empty icon={<CalendarDays className="w-6 h-6" />} title="Nada agendado" action="Agendar consulta" to="/agenda?novo=1" />
           ) : (
             <ul className="space-y-3">
-              {upcoming.map((a) => (
-                <li key={a.id} className="p-4 rounded-2xl border border-line">
-                  <div className="text-sm font-medium">{a.title || 'Consulta'}</div>
-                  <div className="text-xs text-faint mt-0.5">{new Date(a.date_time).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}{a.doctor_name ? ` · ${a.doctor_name}` : ''}</div>
-                </li>
-              ))}
+              {upcoming.map((a) => {
+                const daysUntil = Math.round((new Date(new Date(a.date_time).toDateString()) - new Date(now.toDateString())) / 86400000)
+                return (
+                  <li key={a.id} className="p-4 rounded-2xl border border-line">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-medium">{a.title || 'Consulta'}</div>
+                      {daysUntil <= 1 && (
+                        <span className="chip border-brand/30 text-brand bg-muted">{daysUntil === 0 ? 'Hoje' : 'Amanhã'}</span>
+                      )}
+                    </div>
+                    <div className="text-xs text-faint mt-0.5">{new Date(a.date_time).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}{a.doctor_name ? ` · ${a.doctor_name}` : ''}</div>
+                    {a.prep?.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {a.prep.map((p) => <span key={p} className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-sub">{p}</span>)}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
@@ -304,7 +476,10 @@ export default function Today() {
               {recentSymptoms.map((s) => (
                 <li key={s.id} className="p-4 rounded-2xl border border-line">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`chip ${SEVERITY[s.severity]?.cls}`}>{SEVERITY[s.severity]?.label || s.severity}</span>
+                    <span className={`chip ${SEVERITY[s.severity]?.cls}`}>
+                      {s.kind === 'vital' ? <HeartPulse className="w-3 h-3 mr-1 inline" /> : null}
+                      {s.kind === 'vital' ? 'Sinal vital' : (SEVERITY[s.severity]?.label || s.severity)}
+                    </span>
                     <span className="text-xs text-faint">{new Date(s.created_at).toLocaleDateString('pt-BR')}</span>
                   </div>
                   <p className="mt-2 text-sm line-clamp-2">{s.description}</p>

@@ -10,13 +10,18 @@ import { getAISettings, saveAISettings, testKey, PROVIDERS } from '@/lib/ai'
 import {
   notificationsSupported, requestPermission, notify, buildICS, download, getAlarmSettings, saveAlarmSettings,
 } from '@/lib/reminders'
+import { getActiveCaregiver, setActiveCaregiver } from '@/lib/doses'
 import { useTheme } from '@/components/Shell'
 import { useLocalSetting } from '@/lib/hooks'
 import { maskPhoneInput } from '@/lib/phone'
 import { Field, PageHeader, Toggle } from '@/components/ui'
 
 const BLOOD = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
-const EMPTY = { birth_date: '', blood_type: '', weight: '', height: '', allergies: '', conditions: '', sus_card: '', insurance: '', organ_donor: false, emergency_contacts: [] }
+const EMPTY = {
+  birth_date: '', blood_type: '', weight: '', height: '', allergies: '', conditions: '',
+  sus_card: '', insurance: '', organ_donor: false, emergency_contacts: [],
+  pharmacy: { name: '', phone: '' }, caregivers: [],
+}
 
 function Section({ id, icon: Icon, title, description, children }) {
   return (
@@ -65,6 +70,20 @@ function HealthSection() {
           ))}
         </div>
         <button onClick={() => set({ emergency_contacts: [...contacts, { name: '', relation: '', phone: '' }] })} className="btn-outline btn-sm mt-2"><Plus className="w-3.5 h-3.5" />Adicionar contato</button>
+      </div>
+      <div className="mt-5 pt-5 border-t border-line grid sm:grid-cols-2 gap-4">
+        <Field label="Farmácia de confiança"><input className="field" value={p.pharmacy?.name || ''} onChange={(e) => set({ pharmacy: { ...p.pharmacy, name: e.target.value } })} placeholder="Drogaria São Paulo · Bairro" /></Field>
+        <Field label="WhatsApp / Telefone da farmácia"><input className="field" type="tel" value={p.pharmacy?.phone || ''} onChange={(e) => set({ pharmacy: { ...p.pharmacy, phone: maskPhoneInput(e.target.value) } })} placeholder="(11) 99999-0000" /></Field>
+      </div>
+      <div className="mt-5 pt-5 border-t border-line">
+        <div className="label mb-1">Cuidadores / Familiares que ajudam nas doses</div>
+        <p className="text-xs text-faint mb-2">Separe nomes por vírgula para registrar quem deu cada remédio no dia.</p>
+        <input
+          className="field"
+          value={(p.caregivers || []).join(', ')}
+          onChange={(e) => set({ caregivers: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })}
+          placeholder="Ex.: Maria (filha), João (cuidador)"
+        />
       </div>
       <button onClick={save} className="btn-primary mt-6">Salvar ficha</button>
     </Section>
@@ -153,6 +172,21 @@ function NotifySection({ meds }) {
               <option value={60}>1 hora de atraso</option>
             </select>
           </label>
+          <div className="pt-2 border-t border-line space-y-2">
+            <Toggle
+              id="alarm-quiet"
+              checked={Boolean(alarmCfg.quietEnabled)}
+              onChange={(v) => updateAlarm({ quietEnabled: v })}
+              label="Horário silencioso noturno"
+              description="Silencia avisos automáticos de atraso durante o sono (doses agendadas para a madrugada continuam tocando na hora exata)"
+            />
+            {alarmCfg.quietEnabled && (
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <Field label="Início do silêncio"><input type="time" className="field" value={alarmCfg.quietStart || '22:00'} onChange={(e) => updateAlarm({ quietStart: e.target.value })} /></Field>
+                <Field label="Fim do silêncio"><input type="time" className="field" value={alarmCfg.quietEnd || '07:00'} onChange={(e) => updateAlarm({ quietEnd: e.target.value })} /></Field>
+              </div>
+            )}
+          </div>
           <div className="pt-1 flex flex-wrap gap-2">
             {perm === 'granted' ? <span className="chip border-ok/30 text-ok bg-ok/10">notificações ativadas</span>
               : perm === 'unsupported' ? <span className="text-xs text-faint">Este navegador não suporta notificações.</span>
@@ -177,20 +211,39 @@ function NotifySection({ meds }) {
 function AppearanceSection() {
   const { dark, toggle } = useTheme()
   const [scale, setScale] = useLocalSetting('mt.fontScaleOpt', '100%')
+  const [seniorMode, setSeniorMode] = useLocalSetting('mt.seniorMode', false)
+  const [caregiver, setCaregiver] = useState(getActiveCaregiver)
   useEffect(() => {
     document.documentElement.style.fontSize = scale
     try { localStorage.setItem('mt.fontScale', scale) } catch { /* ignore */ }
   }, [scale])
   return (
     <Section id="aparencia" icon={Palette} title="Aparência e acessibilidade">
-      <Toggle id="dark" checked={dark} onChange={toggle} label="Tema escuro" description="Mais confortável à noite" />
-      <div className="mt-4">
-        <span className="label flex items-center gap-1.5"><Type className="w-3.5 h-3.5" />Tamanho do texto</span>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {[['100%', 'Normal'], ['112.5%', 'Grande'], ['125%', 'Muito grande']].map(([v, l]) => (
-            <button key={v} onClick={() => setScale(v)} className={`h-10 rounded-full border text-sm ${scale === v ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>{l}</button>
-          ))}
+      <div className="space-y-4">
+        <Toggle id="dark" checked={dark} onChange={toggle} label="Tema escuro" description="Mais confortável à noite" />
+        <Toggle
+          id="senior-mode"
+          checked={Boolean(seniorMode)}
+          onChange={setSeniorMode}
+          label="Modo Tela Simples (Idoso)"
+          description="Exibe na tela Hoje apenas a próxima dose em tamanho gigante, foto da caixa, botão JÁ TOMEI e botão SOS"
+        />
+        <div>
+          <span className="label flex items-center gap-1.5"><Type className="w-3.5 h-3.5" />Tamanho do texto</span>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {[['100%', 'Normal'], ['112.5%', 'Grande'], ['125%', 'Muito grande']].map(([v, l]) => (
+              <button key={v} onClick={() => setScale(v)} className={`h-10 rounded-full border text-sm ${scale === v ? 'bg-brand text-on-brand border-brand' : 'border-line text-sub hover:bg-muted'}`}>{l}</button>
+            ))}
+          </div>
         </div>
+        <Field label="Quem está registrando as doses agora neste aparelho">
+          <input
+            className="field"
+            value={caregiver}
+            onChange={(e) => { setCaregiver(e.target.value); setActiveCaregiver(e.target.value) }}
+            placeholder="Deixe vazio para Paciente, ou digite o nome do cuidador"
+          />
+        </Field>
       </div>
     </Section>
   )
@@ -204,6 +257,7 @@ function DataSection() {
   const backup = async () => {
     const data = await exportAll()
     download(`medtracker-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json')
+    try { localStorage.setItem('mt.lastBackupAt', String(Date.now())) } catch { /* ignore */ }
     toast.success('Backup baixado')
   }
   const restore = async (f) => {

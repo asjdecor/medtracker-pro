@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import {
-  Camera, Download, FileImage, FileText, Loader2, Printer, Share2, Sparkles, Stethoscope, Trash2, Upload, ZoomIn, AlertTriangle,
+  Camera, Download, FileImage, FileText, Loader2, Printer, Share2, Sparkles, Stethoscope, Trash2, Upload, ZoomIn, AlertTriangle, MessageCircle,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { getProfile } from '@/lib/db'
 import { useCollection } from '@/lib/hooks'
-import { formatPhone } from '@/lib/phone'
+import { formatPhone, whatsappHref } from '@/lib/phone'
 import { medTimes } from '@/lib/schedule'
 import { groupMedicationsByPeriod, renderPrescriptionPng } from '@/lib/prescriptionPrint'
 import {
@@ -32,6 +32,7 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
   const [savedPrints, setSavedPrints] = useState(() => listPrescriptions(user?.id))
   const [uploadTitle, setUploadTitle] = useState('')
   const [uploadDoctor, setUploadDoctor] = useState('')
+  const [uploadExpires, setUploadExpires] = useState('')
   const [uploading, setUploading] = useState(false)
   const [zoomed, setZoomed] = useState(null)
   const fileRef = useRef(null)
@@ -137,11 +138,13 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
       savePrescription(user?.id, {
         title: uploadTitle.trim() || file.name.replace(/\.[^.]+$/, '') || 'Receituário salvo',
         doctor_name: uploadDoctor.trim() || selectedDoctor?.name || '',
+        expires_at: uploadExpires,
         medications: [],
         image_data,
       })
       setUploadTitle('')
       setUploadDoctor('')
+      setUploadExpires('')
       toast.success('Print do receituário salvo na sua galeria!')
     } catch (e) {
       toast.error(e.message || 'Não foi possível salvar a imagem')
@@ -295,6 +298,19 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
               <button type="button" onClick={handlePrintPdf} className="btn-outline">
                 <Printer className="w-4 h-4" /> Imprimir / PDF
               </button>
+              {profile?.pharmacy?.phone && (
+                <a
+                  href={whatsappHref(
+                    profile.pharmacy.phone,
+                    `Olá${profile.pharmacy.name ? ` (${profile.pharmacy.name})` : ''}, segue a lista de medicamentos de ${user?.name || 'paciente'}:\n${filteredMeds.map((m) => `• ${m.name}${m.dosage ? ` — ${m.dosage}` : ''}`).join('\n')}`,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-outline text-ok border-ok/30 hover:bg-ok/10"
+                >
+                  <MessageCircle className="w-4 h-4" /> Enviar p/ Farmácia
+                </a>
+              )}
             </div>
           </div>
         ) : (
@@ -306,10 +322,10 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
               <p className="text-xs text-faint">
                 Salve fotos de receituários médicos neste aparelho para mostrar na farmácia ou em consultas, mesmo sem internet.
               </p>
-              <div className="grid sm:grid-cols-2 gap-2.5">
+              <div className="grid sm:grid-cols-3 gap-2.5">
                 <input
                   className="field"
-                  placeholder="Nome da receita (ex.: Receita Cardiologia)"
+                  placeholder="Nome da receita (ex.: Cardiologia)"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
                 />
@@ -319,6 +335,14 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
                   value={uploadDoctor}
                   onChange={(e) => setUploadDoctor(e.target.value)}
                   list="rx-doc-list"
+                />
+                <input
+                  type="date"
+                  className="field"
+                  title="Validade da receita (opcional)"
+                  aria-label="Validade da receita"
+                  value={uploadExpires}
+                  onChange={(e) => setUploadExpires(e.target.value)}
                 />
                 <datalist id="rx-doc-list">
                   {doctors.map((d) => <option key={d.id} value={d.name} />)}
@@ -355,6 +379,12 @@ export default function PrescriptionModal({ open, onClose, initialDoctorId = '',
                       <div className="text-xs text-faint mt-0.5">
                         {[item.doctor_name, item.date ? new Date(item.date + 'T12:00').toLocaleDateString('pt-BR') : ''].filter(Boolean).join(' · ')}
                       </div>
+                      {item.expires_at && (() => {
+                        const days = Math.round((new Date(`${item.expires_at}T00:00`) - new Date(new Date().toDateString())) / 86400000)
+                        const label = days < 0 ? 'Receita vencida' : days === 0 ? 'Vence hoje' : `Vence em ${days}d`
+                        const cls = days <= 7 ? 'border-danger/30 text-danger bg-danger/10' : 'border-line text-sub'
+                        return <span className={`chip mt-1.5 w-fit ${cls}`}>{label}</span>
+                      })()}
                       {item.medications?.length > 0 && (
                         <div className="text-xs text-sub mt-1.5 line-clamp-2">{item.medications.join(', ')}</div>
                       )}

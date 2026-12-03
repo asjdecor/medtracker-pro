@@ -6,12 +6,11 @@ Gestão inteligente de medicamentos em português: doses do dia, adesão, estoqu
 
 ## Funcionalidades
 
-- **Hoje**: linha do tempo das doses por período (Manhã, Tarde, Noite, Madrugada) com "Tomei / Pular / Desfazer", contagem para a próxima dose, adesão de 7 dias, sequência de dias completos, alerta e reposição rápida de estoque, e painel de **doses não tomadas** (hoje e ontem) com aviso por WhatsApp para familiar/cuidador.
-- **Medicamentos e Print de Receituário**: horários fixos, intervalo (a cada X horas) ou "se necessário"; início/fim do tratamento; estoque que baixa sozinho a cada dose; autocompletar com dicionário brasileiro de medicamentos; geração de **Print de Receituário em PNG / PDF** (com quadro de horários) e **galeria offline de fotos de receitas**.
-- **Lembretes e Alarmes Offline**: campainha sonora offline (Web Audio), vibração, leitura em voz alta, modal com soneca ("Adiar 10 min"), alerta automático após atraso configurável (15/30/60 min), notificações do navegador e arquivo `.ics` com alarmes diários e de conferência.
-- **IA Clínica e Decifrador de Letra de Médico**: foto ou PDF da receita com **realce adaptativo de tinta**, rotação e análise dupla (original + alto contraste) para decifrar caligrafia médica, nível de confiança e nomes alternativos; **decifrador offline de texto e siglas médicas** (`VO`, `12/12h`, `8/8h`, `ACM`, `SN`) que funciona mesmo sem chave de IA; resumo de exames; checagem de interações e assistente por voz.
-- **Médicos e Ligação de Emergência**: lista de médicos com telefones visíveis, máscara automática, busca, filtro de emergência, telefone de plantão, ligar/WhatsApp/copiar número com 1 toque e barra rápida de ligação de emergência.
-- **Consultas, Diário e Emergência**: consultas com perguntas para o médico e alarmes (1 dia e 2 horas antes); diário de sintomas com intensidade 0–10 e gráfico de 30 dias; **Relatório** imprimível/PDF; **Cartão de emergência** imprimível e exportável em PNG com médicos de referência, tipo sanguíneo, alergias e contatos; botão **SOS** (192, 193, 190, Disque-Intoxicação, médicos e contatos).
+- **Hoje e Modo Tela Simples (Idoso)**: linha do tempo das doses por período com foto da caixa/comprimido, registro de quem deu a dose (paciente ou cuidador), contagem para a próxima dose, adesão de 7 dias, sequência, alerta e reposição/WhatsApp para farmácia, lembrete de backup e **Modo Tela Simples** ampliado com botão gigante **"JÁ TOMEI"** e **SOS**.
+- **Medicamentos, Segurança Clínica e Farmácia Popular**: horários fixos, intervalo, dias específicos da semana ou dias alternados; detecção de princípio ativo duplicado (genérico × marca), alertas de espaçamento seguro (ex.: Levotiroxina em jejum vs. Omeprazol/Cálcio/Ferro, diuréticos à noite), selo **Farmácia Popular (SUS)**, foto da caixa, "Bula em linguagem simples" (com leitura em voz alta), print de receituário em PNG/PDF e galeria com validade de receita.
+- **Lembretes e Alarmes Offline**: campainha sonora offline (Web Audio), vibração, leitura em voz alta, confirmação por voz no modal (*"tomei"*, *"adiar"*, *"pular"*), janela segura anti-overdose, horário silencioso noturno e arquivo `.ics`.
+- **IA Clínica e Decifrador de Letra de Médico**: foto ou PDF da receita (com extrator offline de texto em PDF digital), realce adaptativo de tinta e análise dupla para decifrar caligrafia médica, decifrador offline de siglas (`VO`, `12/12h`, `ACM`, `SN`), resumo de exames e assistente por voz.
+- **Sinais Vitais, Radar e Vacinas**: registro de pressão arterial, glicemia, SpO2, pulso e peso com alertas automáticos de faixa crítica/atenção e gráfico de 30 dias; **Radar Sintoma × Medicamento** no Diário e no Relatório; checklist pré-consulta e **Carteirinha de Vacinas**; **QR Code 100% offline** no Cartão de Emergência + atalhos no mapa para Pronto-socorro e Farmácia 24h.
 - PWA instalável e offline, tema escuro, texto ampliado, backup/restauração em JSON e ilustração acolhedora local (`public/casal-idoso.svg`).
 
 ## Dados: local ou nuvem
@@ -34,6 +33,8 @@ A chave `anon` é pública por design; a proteção vem das políticas RLS do `s
 ```bash
 npm install
 npm run dev        # http://localhost:5173
+npm test           # testes unitários (schedule, segurança clínica, dicionário BR, QR e lembretes)
+npm run lint       # oxlint
 npm run build      # gera dist/
 ```
 
