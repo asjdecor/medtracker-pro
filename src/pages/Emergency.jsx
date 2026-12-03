@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { HeartPulse, Printer, Phone, Edit3, Droplet, AlertTriangle, Pill } from 'lucide-react'
+import { toast } from 'sonner'
+import { HeartPulse, Printer, Phone, Edit3, Droplet, AlertTriangle, Pill, Stethoscope, Download, Siren, Loader2, Star } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { getProfile } from '@/lib/db'
 import { useCollection } from '@/lib/hooks'
+import { formatPhone, telHref } from '@/lib/phone'
+import { renderEmergencyCardPng } from '@/lib/prescriptionPrint'
 
 const age = (iso) => {
   if (!iso) return null
@@ -21,23 +24,70 @@ function Row({ label, value, strong }) {
 export default function Emergency() {
   const { user } = useAuth()
   const [p, setP] = useState(null)
+  const [busy, setBusy] = useState(false)
   const { items: meds } = useCollection('medications')
+  const { items: doctors } = useCollection('doctors')
   useEffect(() => { getProfile().then((x) => setP(x || {})) }, [])
   const active = meds.filter((m) => m.active)
+  const docsWithPhone = [...doctors]
+    .filter((d) => d.phone || d.emergency_phone)
+    .sort((a, b) => Number(Boolean(b.is_emergency)) - Number(Boolean(a.is_emergency)) || a.name.localeCompare(b.name, 'pt-BR'))
+
   if (!p) return null
-  const empty = !p.blood_type && !p.allergies && !p.conditions && !(p.emergency_contacts || []).length
+  const empty = !p.blood_type && !p.allergies && !p.conditions && !(p.emergency_contacts || []).length && !docsWithPhone.length
+
+  const downloadPng = async () => {
+    setBusy(true)
+    try {
+      const blob = await renderEmergencyCardPng({ patientName: user?.name, profile: p, medications: meds, doctors })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `cartao-emergencia-${new Date().toISOString().slice(0, 10)}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast.success('Print do cartão de emergência salvo!')
+    } catch {
+      toast.error('Não foi possível gerar a imagem')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="fade-up max-w-2xl mx-auto">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div><span className="label">Mostre a quem for socorrer</span><h1 className="font-display text-3xl font-semibold text-brand mt-1">Cartão de emergência</h1></div>
-        <div className="flex gap-2">
-          <Link to="/perfil#saude" className="btn-outline"><Edit3 className="w-4 h-4" />Editar</Link>
-          <button onClick={() => window.print()} className="btn-primary"><Printer className="w-4 h-4" />Imprimir</button>
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <span className="label">Mostre a quem for socorrer</span>
+          <h1 className="font-display text-3xl font-semibold text-brand mt-1">Cartão de emergência</h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/perfil#saude" className="btn-outline btn-sm"><Edit3 className="w-4 h-4" />Editar ficha</Link>
+          <button onClick={downloadPng} disabled={busy} className="btn-outline btn-sm">
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Baixar Print (PNG)
+          </button>
+          <button onClick={() => window.print()} className="btn-primary btn-sm"><Printer className="w-4 h-4" />Imprimir</button>
         </div>
       </div>
 
-      {empty && <div className="no-print rounded-2xl bg-warn/10 text-warn text-sm p-4 mb-5">Preencha sua ficha de saúde em Perfil para completar o cartão.</div>}
+      {/* Quick Emergency Dial Bar */}
+      <div className="no-print grid grid-cols-3 gap-2 mb-5">
+        <a href="tel:192" className="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl bg-danger text-white text-sm font-semibold shadow-sm hover:opacity-95">
+          <Siren className="w-4 h-4 shrink-0" /> SAMU 192
+        </a>
+        <a href="tel:193" className="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl border border-danger/30 bg-surface text-danger text-sm font-medium hover:bg-danger/5">
+          <Phone className="w-4 h-4 shrink-0" /> Bombeiros 193
+        </a>
+        <a href="tel:08007226001" className="flex items-center justify-center gap-2 py-3 px-3 rounded-2xl border border-line bg-surface text-sub text-xs sm:text-sm font-medium hover:bg-muted">
+          <Phone className="w-3.5 h-3.5 shrink-0 text-danger" /> Anvisa 0800
+        </a>
+      </div>
+
+      {empty && (
+        <div className="no-print rounded-2xl bg-warn/10 text-warn text-sm p-4 mb-5">
+          Preencha sua ficha de saúde em Perfil e cadastre seus médicos para completar o cartão.
+        </div>
+      )}
 
       <article className="card overflow-hidden">
         <div className="bg-danger text-white p-6 flex items-center gap-4">
@@ -62,17 +112,52 @@ export default function Emergency() {
           <Row label="Cartão SUS" value={p.sus_card} />
           <Row label="Convênio" value={p.insurance} />
           {p.organ_donor && <Row label="Doação de órgãos" value="Sou doador(a)" />}
+
           {(p.emergency_contacts || []).filter((c) => c.phone).length > 0 && (
             <div className="pt-4">
-              <div className="label">Avisar</div>
+              <div className="label">Contatos de emergência (avisar)</div>
               <ul className="mt-2 space-y-2">
                 {p.emergency_contacts.filter((c) => c.phone).map((c, i) => (
-                  <li key={i}><a href={`tel:${c.phone}`} className="flex items-center gap-3 p-3 rounded-2xl bg-muted"><Phone className="w-4 h-4 text-brand" /><span className="font-medium">{c.name}</span>{c.relation && <span className="text-faint text-sm">({c.relation})</span>}<span className="ml-auto tabular-nums">{c.phone}</span></a></li>
+                  <li key={i}>
+                    <a href={telHref(c.phone)} className="flex items-center gap-3 p-3 rounded-2xl bg-muted hover:bg-line/50 transition">
+                      <Phone className="w-4 h-4 text-brand shrink-0" />
+                      <span className="font-medium">{c.name}</span>
+                      {c.relation && <span className="text-faint text-sm">({c.relation})</span>}
+                      <span className="ml-auto tabular-nums font-medium">{formatPhone(c.phone)}</span>
+                    </a>
+                  </li>
                 ))}
               </ul>
             </div>
           )}
-          <div className="mt-6 flex items-start gap-2 text-xs text-faint"><AlertTriangle className="w-4 h-4 shrink-0" />Emergência médica: ligue 192 (SAMU).</div>
+
+          {docsWithPhone.length > 0 && (
+            <div className="pt-4 mt-4 border-t border-line">
+              <div className="label flex items-center gap-1.5"><Stethoscope className="w-3.5 h-3.5" /> Médicos de referência</div>
+              <ul className="mt-2 space-y-2">
+                {docsWithPhone.map((d) => {
+                  const num = d.emergency_phone || d.phone
+                  return (
+                    <li key={d.id}>
+                      <a href={telHref(num)} className="flex items-center gap-3 p-3 rounded-2xl bg-muted hover:bg-line/50 transition">
+                        {d.is_emergency ? <Star className="w-4 h-4 text-accent fill-accent shrink-0" /> : <Stethoscope className="w-4 h-4 text-brand shrink-0" />}
+                        <div className="min-w-0 flex-1">
+                          <span className="font-medium">{d.name}</span>
+                          {d.specialty && <span className="text-faint text-sm"> · {d.specialty}</span>}
+                        </div>
+                        <span className="tabular-nums font-medium text-brand shrink-0">{formatPhone(num)}</span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-6 flex items-start gap-2 text-xs text-faint">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            Emergência médica: ligue 192 (SAMU) ou 0800 722 6001 (Disque-Intoxicação).
+          </div>
         </div>
       </article>
     </div>

@@ -14,7 +14,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['favicon.svg', 'icon-192.png', 'icon-512.png', 'casal-idoso.svg'],
       manifest: {
         name: 'MedTracker Pro — Gestão inteligente de medicamentos',
         short_name: 'MedTracker',

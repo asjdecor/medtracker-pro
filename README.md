@@ -6,13 +6,13 @@ Gestão inteligente de medicamentos em português: doses do dia, adesão, estoqu
 
 ## Funcionalidades
 
-- **Hoje**: linha do tempo das doses com "Tomei / Pular / Desfazer", contagem para a próxima dose, adesão de 7 dias, sequência de dias completos e alerta de estoque.
-- **Medicamentos**: horários fixos, intervalo (a cada X horas) ou "se necessário"; início/fim do tratamento; estoque que baixa sozinho a cada dose; reposição; pausa.
-- **Lembretes**: notificações do navegador e arquivo `.ics` com alarmes diários para Google Agenda, iPhone e Outlook (funcionam com o app fechado).
-- **IA Clínica** (chave do próprio usuário, Claude ou Gemini): foto da receita → medicamentos prontos para cadastrar; resumo de exames; checagem de interações usando alergias e condições; assistente com voz.
-- **Consultas** com perguntas para o médico e alarmes (1 dia e 2 horas antes); **Médicos** com ligar/WhatsApp; **Diário** com intensidade 0–10 e gráfico de 30 dias.
-- **Relatório** imprimível/PDF com adesão por medicamento e doses esquecidas; **Cartão de emergência** com tipo sanguíneo, alergias e contatos; botão **SOS** (192, 193, 190, Disque-Intoxicação).
-- PWA instalável e offline, tema escuro, texto ampliado, backup/restauração em JSON.
+- **Hoje**: linha do tempo das doses por período (Manhã, Tarde, Noite, Madrugada) com "Tomei / Pular / Desfazer", contagem para a próxima dose, adesão de 7 dias, sequência de dias completos, alerta e reposição rápida de estoque, e painel de **doses não tomadas** (hoje e ontem) com aviso por WhatsApp para familiar/cuidador.
+- **Medicamentos e Print de Receituário**: horários fixos, intervalo (a cada X horas) ou "se necessário"; início/fim do tratamento; estoque que baixa sozinho a cada dose; autocompletar com dicionário brasileiro de medicamentos; geração de **Print de Receituário em PNG / PDF** (com quadro de horários) e **galeria offline de fotos de receitas**.
+- **Lembretes e Alarmes Offline**: campainha sonora offline (Web Audio), vibração, leitura em voz alta, modal com soneca ("Adiar 10 min"), alerta automático após atraso configurável (15/30/60 min), notificações do navegador e arquivo `.ics` com alarmes diários e de conferência.
+- **IA Clínica e Decifrador de Letra de Médico**: foto ou PDF da receita com **realce adaptativo de tinta**, rotação e análise dupla (original + alto contraste) para decifrar caligrafia médica, nível de confiança e nomes alternativos; **decifrador offline de texto e siglas médicas** (`VO`, `12/12h`, `8/8h`, `ACM`, `SN`) que funciona mesmo sem chave de IA; resumo de exames; checagem de interações e assistente por voz.
+- **Médicos e Ligação de Emergência**: lista de médicos com telefones visíveis, máscara automática, busca, filtro de emergência, telefone de plantão, ligar/WhatsApp/copiar número com 1 toque e barra rápida de ligação de emergência.
+- **Consultas, Diário e Emergência**: consultas com perguntas para o médico e alarmes (1 dia e 2 horas antes); diário de sintomas com intensidade 0–10 e gráfico de 30 dias; **Relatório** imprimível/PDF; **Cartão de emergência** imprimível e exportável em PNG com médicos de referência, tipo sanguíneo, alergias e contatos; botão **SOS** (192, 193, 190, Disque-Intoxicação, médicos e contatos).
+- PWA instalável e offline, tema escuro, texto ampliado, backup/restauração em JSON e ilustração acolhedora local (`public/casal-idoso.svg`).
 
 ## Dados: local ou nuvem
 

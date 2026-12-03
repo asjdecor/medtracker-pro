@@ -1,26 +1,38 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Pill, Plus, Trash2, Edit3, Sparkles, Search, CalendarPlus, PackagePlus, Pause, Play } from 'lucide-react'
+import { Pill, Plus, Trash2, Edit3, Sparkles, Search, CalendarPlus, PackagePlus, Pause, Play, Printer } from 'lucide-react'
+import { useAuth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { useCollection } from '@/lib/hooks'
+import { listPrescriptions, onPrescriptionsChange } from '@/lib/prescriptions'
 import { medTimes, stockDays } from '@/lib/schedule'
 import { buildICS, download } from '@/lib/reminders'
 import MedicationForm from '@/components/MedicationForm'
+import PrescriptionModal from '@/components/PrescriptionModal'
 import { Empty, IconTile, Modal, PageHeader, Skeleton, Field } from '@/components/ui'
 
 export default function Medications() {
+  const { user } = useAuth()
   const { items, loading } = useCollection('medications')
   const [params, setParams] = useSearchParams()
   const [editing, setEditing] = useState(null)
   const [open, setOpen] = useState(false)
+  const [rxOpen, setRxOpen] = useState(false)
+  const [savedCount, setSavedCount] = useState(() => listPrescriptions(user?.id).length)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState('active')
   const [restock, setRestock] = useState(null)
   const [restockQty, setRestockQty] = useState('')
 
   useEffect(() => {
+    setSavedCount(listPrescriptions(user?.id).length)
+    return onPrescriptionsChange(() => setSavedCount(listPrescriptions(user?.id).length))
+  }, [user?.id])
+
+  useEffect(() => {
     if (params.get('novo')) { setEditing(null); setOpen(true); setParams({}, { replace: true }) }
+    else if (params.get('receituario')) { setRxOpen(true); setParams({}, { replace: true }) }
   }, [params, setParams])
 
   const list = useMemo(() => items
@@ -51,6 +63,9 @@ export default function Medications() {
     <div className="fade-up">
       <PageHeader eyebrow="Farmácia pessoal" title="Medicamentos" subtitle="Doses, horários, estoque e duração do tratamento."
         actions={<>
+          <button onClick={() => setRxOpen(true)} className="btn-outline" title="Gerar print em PNG, PDF ou guardar foto do receituário">
+            <Printer className="w-4 h-4" /> Print de receituário{savedCount > 0 ? ` (${savedCount})` : ''}
+          </button>
           <button onClick={exportCalendar} className="btn-outline" title="Alarmes que tocam mesmo com o app fechado"><CalendarPlus className="w-4 h-4" />Alarmes na agenda</button>
           <Link to="/ia" className="btn-outline"><Sparkles className="w-4 h-4" />Ler receita</Link>
           <button onClick={() => { setEditing(null); setOpen(true) }} className="btn-primary"><Plus className="w-4 h-4" />Novo</button>
@@ -112,6 +127,7 @@ export default function Medications() {
       )}
 
       <MedicationForm open={open} onClose={() => setOpen(false)} initial={editing} />
+      <PrescriptionModal open={rxOpen} onClose={() => setRxOpen(false)} />
 
       <Modal open={!!restock} onClose={() => setRestock(null)} title="Repor estoque" description={restock ? `${restock.name} · atual: ${restock.stock_qty || 0} un.` : ''}
         footer={<><button className="btn-ghost" onClick={() => setRestock(null)}>Cancelar</button><button className="btn-primary" onClick={doRestock}>Adicionar</button></>}>

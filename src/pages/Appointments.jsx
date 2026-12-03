@@ -84,7 +84,14 @@ export default function Appointments() {
   const [params, setParams] = useSearchParams()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(null)
-  useEffect(() => { if (params.get('novo')) { setEditing(null); setOpen(true); setParams({}, { replace: true }) } }, [params, setParams])
+  useEffect(() => {
+    if (params.get('novo')) {
+      const doctorId = params.get('doctor_id') || ''
+      setEditing(doctorId ? { doctor_id: doctorId } : null)
+      setOpen(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams])
 
   const now = new Date()
   const sorted = [...items].sort((a, b) => a.date_time.localeCompare(b.date_time))

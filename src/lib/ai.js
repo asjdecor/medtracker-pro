@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaJSONSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/beta/json-schema'
+import { prepareDualPrescriptionImages } from './imageEnhancer'
 
 /*
  * Clinical AI features, called straight from the browser with the user's own API key.
@@ -66,15 +67,33 @@ async function prepareImage(file, max = 2000) {
   } catch { return file }
 }
 
-async function fileParts(file) {
+async function fileParts(file, { dualHandwriting = false, rotationDeg = 0 } = {}) {
   if (!file) return []
   const isPdf = file.type === 'application/pdf' || file.name?.toLowerCase().endsWith('.pdf')
-  const blob = isPdf ? file : await prepareImage(file)
-  const mime = isPdf ? 'application/pdf' : (blob.type || 'image/jpeg')
-  if (!isPdf && !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) {
+  if (isPdf) {
+    return [{ kind: 'pdf', mime: 'application/pdf', data: await toBase64(file) }]
+  }
+  if (!file.type.startsWith('image/')) {
     throw new AIError('Formato não suportado. Envie JPG, PNG, WEBP ou PDF.')
   }
-  return [{ kind: isPdf ? 'pdf' : 'image', mime, data: await toBase64(blob) }]
+  if (dualHandwriting && file.type !== 'image/gif') {
+    try {
+      const { colorBlob, enhancedBlob } = await prepareDualPrescriptionImages(file, rotationDeg)
+      const parts = [{ kind: 'image', mime: colorBlob.type || 'image/jpeg', data: await toBase64(colorBlob) }]
+      if (enhancedBlob) {
+        parts.push({ kind: 'image', mime: enhancedBlob.type || 'image/jpeg', data: await toBase64(enhancedBlob) })
+      }
+      return parts
+    } catch {
+      // Fallback to single standard image preparation
+    }
+  }
+  const blob = await prepareImage(file)
+  const mime = blob.type || 'image/jpeg'
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(mime)) {
+    throw new AIError('Formato não suportado. Envie JPG, PNG, WEBP ou PDF.')
+  }
+  return [{ kind: 'image', mime, data: await toBase64(blob) }]
 }
 
 // ---------- providers ----------
@@ -106,7 +125,7 @@ function checkStop(msg) {
   if (msg.stop_reason === 'max_tokens') throw new AIError('A resposta ficou longa demais. Tente um arquivo menor.')
 }
 
-async function claudeJSON(s, { prompt, schema, parts }) {
+async function claudeJSON(s, { prompt, schema, parts, effort = 'medium' }) {
   const client = claudeClient(s.keys.claude)
   try {
     const msg = await client.beta.messages.parse({
@@ -114,7 +133,7 @@ async function claudeJSON(s, { prompt, schema, parts }) {
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: betaJSONSchemaOutputFormat(schema) },
+      output_config: { effort, format: betaJSONSchemaOutputFormat(schema) },
       system: SYSTEM,
       messages: [{ role: 'user', content: claudeContent(parts, prompt) }],
     })
@@ -205,6 +224,9 @@ const PRESCRIPTION = obj({
       instructions: str,
       with_food: { type: 'boolean' },
       as_needed: { type: 'boolean' },
+      raw_text: str,
+      confidence: { type: 'string', enum: ['alta', 'media', 'baixa'] },
+      alternatives: strList,
     }),
   },
   legibility: { type: 'string', enum: ['boa', 'parcial', 'ruim'] },
@@ -232,14 +254,40 @@ const INTERACTIONS = obj({
 })
 
 // ---------- public API ----------
-export async function analyzePrescription(file) {
+export async function analyzePrescription(file, { rotationDeg = 0, knownMeds = [], profile = null } = {}) {
+  const parts = await fileParts(file, { dualHandwriting: true, rotationDeg })
+  const hasDual = parts.length > 1
+  const contextHints = [
+    knownMeds.length ? `Medicamentos já cadastrados do paciente (use apenas como apoio para desambiguar letra parecida se fizer sentido clínico): ${knownMeds.map((m) => m.name).join(', ')}.` : '',
+    profile?.conditions ? `Condições conhecidas do paciente: ${profile.conditions}.` : '',
+    profile?.allergies ? `Alergias: ${profile.allergies}.` : '',
+  ].filter(Boolean).join('\n')
+
   return runJSON({
     schema: PRESCRIPTION,
-    parts: await fileParts(file),
-    prompt: `Leia esta receita médica e extraia os dados.
-- Para cada medicamento: nome comercial ou genérico com concentração (ex.: "Losartana 50 mg"), dosagem por tomada (ex.: "1 comprimido"), forma farmacêutica, intervalo em horas (0 se não houver), horários sugeridos HH:MM coerentes com o intervalo começando 08:00 (lista vazia se "se necessário"), duração em dias (0 se contínuo ou não informado), instruções, se é com alimento, se é "se necessário".
-- Campos ausentes ou ilegíveis: string vazia. Não invente nada.
-- legibility: avalie a legibilidade geral da receita.`,
+    parts,
+    effort: 'high',
+    prompt: `Você é especialista em decifrar receituários médicos brasileiros manuscritos ("letra de médico") e digitados.
+${hasDual ? 'Você recebeu DUAS versões da mesma receita: (1) a foto original e (2) uma versão em alto contraste com realce de tinta para facilitar a leitura de traços fracos e caligrafia cursiva. Compare as duas cuidadosamente.' : ''}
+${contextHints}
+
+Regras de decodificação de caligrafia médica brasileira:
+1. Decifre abreviações comuns: VO = via oral; SL = sublingual; cp/comp/cpr = comprimido; caps = cápsula; gts = gotas; 12/12h = 2x ao dia; 8/8h = 3x ao dia; 6/6h = 4x ao dia; 24/24h ou 1x/d = 1x ao dia; ACM = a critério médico; SOS/SN = se necessário; jej/jejum = antes do café; após ref = com alimento; uso contínuo = duração 0.
+2. Analise formato de letras cursivas médicas (ex.: distinguir Losartana vs Loratadina, Omeprazol vs Pantoprazol, Metformina vs Metoclopramida, Prednisona vs Prednisolona, Clonazepam vs Cloxazolam) pela concentração (mg/mcg/ml/UI) e posologia escrita.
+3. Para cada medicamento:
+   - name: nome comercial ou genérico com concentração (ex.: "Losartana 50 mg"). Se ilegível, coloque o melhor palpite claro ou string vazia.
+   - raw_text: transcrição literal do que parece estar escrito na linha da receita.
+   - confidence: "alta" se nítido, "media" se letra cursiva com pequena dúvida, "baixa" se difícil/ambíguo.
+   - alternatives: até 3 nomes alternativos plausíveis no mercado brasileiro se confidence não for "alta" (lista vazia se "alta").
+   - dosage: dose por tomada (ex.: "1 comprimido", "20 gotas").
+   - form: forma farmacêutica (comprimido, cápsula, gotas, xarope, solução, injeção, pomada/creme, inalador, adesivo, outro).
+   - frequency_hours: intervalo em horas (0 se não houver).
+   - times: horários sugeridos HH:MM coerentes começando 08:00 (ou 22:00 se "à noite/ao deitar"; lista vazia se "se necessário").
+   - duration_days: duração em dias (0 se uso contínuo ou não informado).
+   - instructions: orientações completas em português claro.
+   - with_food / as_needed: booleanos.
+4. Campos ausentes ou ilegíveis: string vazia. Nunca invente dados.
+5. legibility: avalie a legibilidade geral ("boa", "parcial" ou "ruim").`,
   })
 }
 

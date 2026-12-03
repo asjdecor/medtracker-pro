@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 920" role="img" aria-label="Ilustração acolhedora de um casal idoso: homem negro de cabelos grisalhos e mulher branca de cabelos grisalhos sorrindo juntos em casa">
+  <defs>
+    <linearGradient id="bgWall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EEF2E6"/>
+      <stop offset="55%" stop-color="#E2E9DA"/>
+      <stop offset="100%" stop-color="#D4DFCD"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.22" cy="0.18" r="0.65">
+      <stop offset="0%" stop-color="#FFF9E6" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#FFF5D6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FFF5D6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="manSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7B4B31"/>
+      <stop offset="100%" stop-color="#5E3520"/>
+    </linearGradient>
+    <linearGradient id="manShade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#552E1B"/>
+      <stop offset="100%" stop-color="#432213"/>
+    </linearGradient>
+    <linearGradient id="womanSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6D5C1"/>
+      <stop offset="100%" stop-color="#E6B99E"/>
+    </linearGradient>
+    <linearGradient id="silverHair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ECEFF1"/>
+      <stop offset="55%" stop-color="#CBD2D6"/>
+      <stop offset="100%" stop-color="#9BA5AA"/>
+    </linearGradient>
+    <linearGradient id="manShirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#255942"/>
+      <stop offset="100%" stop-color="#1A4331"/>
+    </linearGradient>
+    <linearGradient id="womanCardigan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D87148"/>
+      <stop offset="100%" stop-color="#B54D28"/>
+    </linearGradient>
+    <linearGradient id="woodTable" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B88B61"/>
+      <stop offset="100%" stop-color="#8C623E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm sunlit interior background -->
+  <rect width="800" height="920" fill="url(#bgWall)"/>
+  <rect width="800" height="920" fill="url(#sunGlow)"/>
+
+  <!-- Soft architectural window arch -->
+  <path d="M70 480 L70 190 A165 165 0 0 1 400 190 L400 480 Z" fill="#F9FBF5" opacity="0.65"/>
+  <path d="M70 190 A165 165 0 0 1 400 190" fill="none" stroke="#C7D3BE" stroke-width="5"/>
+  <line x1="235" y1="26" x2="235" y2="480" stroke="#D7E1CE" stroke-width="4"/>
+  <line x1="70" y1="260" x2="400" y2="260" stroke="#D7E1CE" stroke-width="4"/>
+
+  <!-- Botanical plant silhouette on right -->
+  <g opacity="0.88">
+    <path d="M685 610 C675 520, 640 440, 600 375 C645 410, 680 480, 695 570 Z" fill="#3D7055"/>
+    <path d="M695 610 C710 500, 745 430, 785 370 C755 435, 730 505, 712 610 Z" fill="#2A5740"/>
+    <path d="M692 610 C690 485, 695 395, 715 305 C718 395, 712 495, 705 610 Z" fill="#4D8567"/>
+    <ellipse cx="645" cy="465" rx="34" ry="15" transform="rotate(-35 645 465)" fill="#4D8567"/>
+    <ellipse cx="735" cy="445" rx="32" ry="14" transform="rotate(30 735 445)" fill="#3D7055"/>
+    <path d="M652 605 L742 605 L730 680 L664 680 Z" fill="#C85A32"/>
+    <rect x="646" y="596" width="102" height="16" rx="8" fill="#D87148"/>
+  </g>
+
+  <!-- Soft couch back behind the couple -->
+  <rect x="75" y="450" width="650" height="230" rx="48" fill="#D5DDD0"/>
+  <rect x="95" y="468" width="610" height="190" rx="38" fill="#E3E8DE"/>
+
+  <!-- ================= ELDERLY BLACK MAN (LEFT) ================= -->
+  <g id="homem-negro">
+    <!-- Shoulders & linen shirt -->
+    <path d="M125 690 C130 530, 195 465, 290 465 C385 465, 445 530, 455 690 Z" fill="url(#manShirt)"/>
+    <!-- Shirt collar & cream undershirt -->
+    <path d="M242 468 L290 548 L338 468 Z" fill="#F8F9F5"/>
+    <path d="M235 466 L272 528 L252 544 L216 485 Z" fill="#153728"/>
+    <path d="M345 466 L308 528 L328 544 L364 485 Z" fill="#153728"/>
+    <!-- Neck -->
+    <rect x="255" y="395" width="70" height="82" rx="30" fill="url(#manShade)"/>
+    <!-- Ears -->
+    <ellipse cx="212" cy="318" rx="16" ry="26" fill="url(#manShade)"/>
+    <ellipse cx="368" cy="318" rx="16" ry="26" fill="url(#manShade)"/>
+    <!-- Head -->
+    <rect x="216" y="210" width="148" height="198" rx="70" fill="url(#manSkin)"/>
+    <!-- Salt-and-pepper hair -->
+    <path d="M214 282 C210 212, 245 182, 292 182 C340 182, 372 214, 366 282 C356 244, 332 225, 290 225 C248 225, 224 244, 214 282 Z" fill="#2A2726"/>
+    <path d="M222 258 C236 218, 265 200, 292 200 C320 200, 348 218, 358 258 C345 232, 318 219, 290 219 C262 219, 236 232, 222 258 Z" fill="#8C9194" opacity="0.55"/>
+    <!-- Eyebrows (grey-flecked) -->
+    <path d="M242 284 Q258 274 275 282" fill="none" stroke="#6E7275" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M305 282 Q322 274 338 284" fill="none" stroke="#6E7275" stroke-width="6.5" stroke-linecap="round"/>
+    <!-- Warm smiling eyes -->
+    <path d="M245 308 Q259 297 273 308" fill="none" stroke="#1E130D" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M307 308 Q321 297 335 308" fill="none" stroke="#1E130D" stroke-width="5.5" stroke-linecap="round"/>
+    <!-- Gentle nose -->
+    <path d="M290 304 L286 336 Q290 344 302 337" fill="none" stroke="#3F2112" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Salt-and-pepper beard & warm smile -->
+    <path d="M224 345 C230 392, 260 412, 290 412 C320 412, 350 392, 356 345 C346 372, 322 384, 290 384 C258 384, 234 372, 224 345 Z" fill="#9AA0A3" opacity="0.88"/>
+    <path d="M254 356 Q290 384 326 356" fill="#FFFFFF"/>
+    <path d="M254 356 Q290 384 326 356" fill="none" stroke="#422111" stroke-width="4" stroke-linecap="round"/>
+    <!-- Gentle cheek warmth -->
+    <ellipse cx="244" cy="336" rx="14" ry="8" fill="#A6553E" opacity="0.28"/>
+    <ellipse cx="336" cy="336" rx="14" ry="8" fill="#A6553E" opacity="0.28"/>
+    <!-- Left arm resting comfortably -->
+    <path d="M135 615 C140 655, 195 670, 260 662" fill="none" stroke="#153728" stroke-width="44" stroke-linecap="round"/>
+    <ellipse cx="268" cy="660" rx="22" ry="17" fill="url(#manSkin)"/>
+  </g>
+
+  <!-- ================= ELDERLY WHITE WOMAN WITH SILVER-GREY HAIR (RIGHT) ================= -->
+  <g id="mulher-branca-grisalha">
+    <!-- Back hair volume (silver-grey) -->
+    <path d="M398 310 C392 222, 442 186, 512 186 C582 186, 628 225, 622 310 C626 375, 608 420, 580 436 L440 436 C412 420, 394 375, 398 310 Z" fill="url(#silverHair)"/>
+    <!-- Cardigan & cream blouse -->
+    <path d="M368 690 C376 538, 430 475, 512 475 C594 475, 646 538, 658 690 Z" fill="url(#womanCardigan)"/>
+    <path d="M466 476 L512 615 L558 476 Z" fill="#F8F9F5"/>
+    <!-- Pearl necklace subtle touch -->
+    <circle cx="484" cy="492" r="4.5" fill="#FFFDF8" stroke="#DCE0D6" stroke-width="1"/>
+    <circle cx="497" cy="499" r="4.5" fill="#FFFDF8" stroke="#DCE0D6" stroke-width="1"/>
+    <circle cx="512" cy="502" r="4.5" fill="#FFFDF8" stroke="#DCE0D6" stroke-width="1"/>
+    <circle cx="527" cy="499" r="4.5" fill="#FFFDF8" stroke="#DCE0D6" stroke-width="1"/>
+    <circle cx="540" cy="492" r="4.5" fill="#FFFDF8" stroke="#DCE0D6" stroke-width="1"/>
+    <!-- Neck -->
+    <rect x="480" y="408" width="64" height="78" rx="28" fill="#DFB096"/>
+    <!-- Ears & small pearl earrings -->
+    <ellipse cx="440" cy="332" rx="14" ry="22" fill="#E8BBA2"/>
+    <ellipse cx="584" cy="332" rx="14" ry="22" fill="#E8BBA2"/>
+    <circle cx="440" cy="354" r="5.5" fill="#FFFDF8"/>
+    <circle cx="584" cy="354" r="5.5" fill="#FFFDF8"/>
+    <!-- Face -->
+    <rect x="444" y="230" width="136" height="186" rx="64" fill="url(#womanSkin)"/>
+    <!-- Silver-grey parted wavy hair -->
+    <path d="M432 308 C432 232, 474 202, 514 204 C554 202, 594 234, 592 310 C582 272, 558 250, 520 248 C482 248, 452 270, 432 308 Z" fill="url(#silverHair)"/>
+    <path d="M454 242 Q512 222 572 244" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.65"/>
+    <!-- Delicate glasses -->
+    <g stroke="#5C4D43" stroke-width="3.2" fill="rgba(255,255,255,0.22)">
+      <rect x="458" y="302" width="44" height="32" rx="14"/>
+      <rect x="522" y="302" width="44" height="32" rx="14"/>
+      <line x1="502" y1="316" x2="522" y2="316"/>
+    </g>
+    <!-- Eyebrows -->
+    <path d="M466 293 Q480 286 494 292" fill="none" stroke="#9AA3A8" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M530 292 Q544 286 558 293" fill="none" stroke="#9AA3A8" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Kind smiling eyes -->
+    <path d="M468 318 Q480 309 492 318" fill="none" stroke="#3D2C22" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M532 318 Q544 309 556 318" fill="none" stroke="#3D2C22" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Nose & Rosy Cheeks -->
+    <path d="M512 314 L509 342 Q512 349 521 343" fill="none" stroke="#C8967B" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="470" cy="348" rx="13" ry="7.5" fill="#E68A73" opacity="0.35"/>
+    <ellipse cx="554" cy="348" rx="13" ry="7.5" fill="#E68A73" opacity="0.35"/>
+    <!-- Warm smile -->
+    <path d="M484 366 Q512 390 540 366" fill="#FFFFFF"/>
+    <path d="M484 366 Q512 390 540 366" fill="none" stroke="#A65548" stroke-width="3.5" stroke-linecap="round"/>
+    <!-- Affectionate hand resting gently on his shoulder / together -->
+    <path d="M412 528 C380 548, 345 568, 326 575" fill="none" stroke="#B54D28" stroke-width="36" stroke-linecap="round"/>
+    <ellipse cx="320" cy="576" rx="20" ry="15" fill="url(#womanSkin)"/>
+  </g>
+
+  <!-- Foreground warm wooden table -->
+  <rect x="0" y="672" width="800" height="248" fill="url(#woodTable)"/>
+  <rect x="0" y="672" width="800" height="10" fill="#CFA379" opacity="0.65"/>
+
+  <!-- Tea mug & subtle pill organizer / prescription notebook on the table -->
+  <g transform="translate(150, 622)">
+    <rect x="0" y="24" width="54" height="50" rx="10" fill="#F8F9F5"/>
+    <path d="M54 34 C72 34, 72 62, 54 62" fill="none" stroke="#F8F9F5" stroke-width="7"/>
+    <path d="M16 12 Q20 2, 16 -6 M34 10 Q38 0, 34 -8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <g transform="translate(490, 650)">
+    <!-- Clean pill organizer box -->
+    <rect x="0" y="0" width="150" height="32" rx="10" fill="#FFFFFF" stroke="#DCE0D6" stroke-width="2"/>
+    <line x1="37" y1="2" x2="37" y2="30" stroke="#DCE0D6" stroke-width="2"/>
+    <line x1="75" y1="2" x2="75" y2="30" stroke="#DCE0D6" stroke-width="2"/>
+    <line x1="112" y1="2" x2="112" y2="30" stroke="#DCE0D6" stroke-width="2"/>
+    <circle cx="19" cy="16" r="6" fill="#1A4331" opacity="0.8"/>
+    <circle cx="56" cy="16" r="6" fill="#C85A32" opacity="0.8"/>
+    <circle cx="94" cy="16" r="6" fill="#1A4331" opacity="0.8"/>
+    <circle cx="131" cy="16" r="6" fill="#16A34A" opacity="0.8"/>
+  </g>
+</svg>
+

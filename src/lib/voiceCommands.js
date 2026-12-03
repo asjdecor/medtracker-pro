@@ -45,6 +45,7 @@ const hhmm = (d) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-
 const listPt = (arr) => (arr.length <= 1 ? arr.join('') : `${arr.slice(0, -1).join(', ')} e ${arr[arr.length - 1]}`)
 
 const ROUTES = [
+  [/receituario|print da receita|imprimir receita/, '/medicamentos?receituario=1', 'Abrindo o print do receituário.'],
   [/remedio|medicamento|farmacia/, '/medicamentos', 'Abrindo seus remédios.'],
   [/consulta|agenda|medico marcado/, '/agenda', 'Abrindo suas consultas.'],
   [/sintoma|diario/, '/diario', 'Abrindo o diário de sintomas.'],
@@ -137,6 +138,13 @@ export async function runCommand(raw) {
     return { reply: `Hoje são ${slots.length} doses. ${done ? `Você já tomou ${done}. ` : ''}${pend.length ? `Faltam: ${listPt(pend.map((s) => `${s.med.name} às ${s.time}`))}.` : 'Todas já foram tomadas. Parabéns!'}` }
   }
 
+  // 6b. Missed doses check ("esqueci algum remedio", "o que nao tomei")
+  if (has(t, 'esqueci', 'nao tomei', 'atrasad', 'deixei de tomar', 'faltou tomar')) {
+    const late = slotsForDay(active, now, doses).filter((s) => !s.log && s.at < now)
+    if (!late.length) return { reply: 'Você não tem nenhuma dose atrasada ou esquecida hoje. Tudo em dia!' }
+    return { reply: `Você ainda não registrou ${late.length === 1 ? 'uma dose' : `${late.length} doses`} de hoje: ${listPt(late.map((s) => `${s.med.name} das ${s.time}`))}.`, navigate: '/hoje' }
+  }
+
   // 7. Stock.
   if (has(t, 'estoque', 'acabando', 'quanto tem', 'quantos comprimidos', 'preciso comprar', 'comprar remedio')) {
     const low = active.filter((m) => stockDays(m) != null && stockDays(m) <= (Number(m.low_stock_days) || 7))
@@ -150,6 +158,20 @@ export async function runCommand(raw) {
     if (!appts.length) return { reply: 'Você não tem consultas marcadas.' }
     const a = appts[0], d = new Date(a.date_time)
     return { reply: `Sua próxima consulta é ${a.title}${a.doctor_name ? ` com ${a.doctor_name}` : ''}, ${d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}, às ${hhmm(d)}.` }
+  }
+
+  // 8b. Doctor phone lookup ("telefone do médico", "ligar para o médico")
+  if (has(t, 'telefone do medico', 'telefone da medica', 'ligar para o medico', 'ligar medico', 'numero do medico')) {
+    const docs = (await db.list('doctors')).filter((d) => d.phone || d.emergency_phone)
+    if (!docs.length) return { reply: 'Você ainda não cadastrou médicos com telefone. Abrindo a lista de médicos.', navigate: '/medicos' }
+    const sorted = [...docs].sort((a, b) => Number(Boolean(b.is_emergency)) - Number(Boolean(a.is_emergency)))
+    const d = sorted[0]
+    return { reply: `${d.name}${d.specialty ? `, ${d.specialty}` : ''}, telefone ${d.emergency_phone || d.phone}. Abrindo a lista de médicos.`, navigate: '/medicos' }
+  }
+
+  // 9. Print de receituário
+  if (has(t, 'receituario', 'print da receita', 'imprimir receita')) {
+    return { reply: 'Abrindo o print do receituário.', navigate: '/medicamentos?receituario=1' }
   }
 
   // 10. Symptoms: "estou com dor de cabeça", "sinto tontura", "estou enjoado".

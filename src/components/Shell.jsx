@@ -7,10 +7,15 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { useCollection, useLocalSetting } from '@/lib/hooks'
-import { dueSlots, notify } from '@/lib/reminders'
+import {
+  dueSlots, getAlarmSettings, missedSlots, notify, playAlarmChime, updateAppBadge, vibrateAlarm,
+} from '@/lib/reminders'
+import { nextSlot } from '@/lib/schedule'
+import { speak } from '@/lib/voice'
 import SOSButton, { openSOS } from './SOSButton'
 import InstallBanner from './InstallBanner'
 import VoiceAssistant, { openVoice } from './VoiceAssistant'
+import DoseAlarmModal from './DoseAlarmModal'
 
 export const NAV = [
   { to: '/hoje', label: 'Hoje', icon: LayoutDashboard },
@@ -47,23 +52,84 @@ export function useTheme() {
   return { dark, toggle: () => setTheme(dark ? 'light' : 'dark') }
 }
 
-// Fires a notification + toast when a dose becomes due while the app is open.
+// Fires offline alarms (notification, Web Audio chime, vibration, optional speech, and modal)
+// both at the exact dose time and when a dose was NOT taken after the grace period.
 function ReminderEngine() {
   const { items: meds } = useCollection('medications')
   const { items: doses } = useCollection('doses')
+  const [alarm, setAlarm] = useState(null)
+
   useEffect(() => {
-    const tick = () => {
-      for (const s of dueSlots(meds, doses)) {
-        const body = `${s.med.dosage || 'Dose'} · ${s.time}${s.med.with_food ? ' · com alimento' : ''}`
-        notify(`Hora de tomar ${s.med.name}`, body, s.key)
-        toast(`💊 Hora de tomar ${s.med.name}`, { description: body, duration: 15000 })
+    const check = () => {
+      const now = new Date()
+      const settings = getAlarmSettings()
+
+      const due = dueSlots(meds, doses, now)
+      if (due.length) {
+        for (const s of due) {
+          const body = `${s.med.dosage || 'Dose'} · ${s.time}${s.med.with_food ? ' · com alimento' : ''}`
+          notify(`Hora de tomar ${s.med.name}`, body, s.key)
+          toast(`💊 Hora de tomar ${s.med.name}`, { description: body, duration: 15000 })
+        }
+        if (settings.soundEnabled) playAlarmChime('due')
+        vibrateAlarm('due')
+        if (settings.voiceEnabled) {
+          speak(`Hora de tomar ${due.map((s) => `${s.med.name}, ${s.med.dosage || 'uma dose'}`).join(' e ')}.`)
+        }
+        setAlarm({ kind: 'due', slots: due })
+      }
+
+      const { allMissedToday, newlyMissed } = missedSlots(meds, doses, now, settings.missedGraceMin)
+      updateAppBadge(allMissedToday.length)
+
+      if (newlyMissed.length) {
+        const names = newlyMissed.map((s) => `${s.med.name} (${s.time})`).join(', ')
+        notify('Dose ainda não tomada', `Você ainda não registrou: ${names}`, `missed-${newlyMissed[0].key}`)
+        toast.warning(`⏰ Dose não registrada: ${names}`, { duration: 15000 })
+        if (!due.length) {
+          if (settings.soundEnabled) playAlarmChime('missed')
+          vibrateAlarm('missed')
+          if (settings.voiceEnabled) {
+            speak(`Atenção. Você ainda não tomou ${newlyMissed.map((s) => `${s.med.name} das ${s.time}`).join(' e ')}.`)
+          }
+          setAlarm({ kind: 'missed', slots: newlyMissed })
+        }
       }
     }
-    tick()
-    const t = setInterval(tick, 30000)
-    return () => clearInterval(t)
+
+    check()
+    const interval = setInterval(check, 15000)
+
+    // Schedule exact-second timeout for the very next dose so offline alarms ring on the exact second
+    const next = nextSlot(meds.filter((m) => m.active), doses, new Date())
+    let exactTimer = null
+    if (next) {
+      const ms = next.at.getTime() - Date.now()
+      if (ms > 0 && ms < 24 * 3600 * 1000) {
+        exactTimer = setTimeout(check, ms + 250)
+      }
+    }
+
+    const onVisible = () => { if (document.visibilityState === 'visible') check() }
+    const onTestAlarm = () => {
+      const settings = getAlarmSettings()
+      if (settings.soundEnabled) playAlarmChime('due')
+      vibrateAlarm('due')
+      if (settings.voiceEnabled) speak('Teste do alarme offline do MedTracker Pro.')
+      notify('Teste de alarme offline', 'Seu alarme offline está funcionando com som e notificação.', 'test-offline')
+      toast.success('Alarme offline testado!')
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('mt:test-alarm', onTestAlarm)
+    return () => {
+      clearInterval(interval)
+      if (exactTimer) clearTimeout(exactTimer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('mt:test-alarm', onTestAlarm)
+    }
   }, [meds, doses])
-  return null
+
+  return <DoseAlarmModal alarm={alarm} onClose={() => setAlarm(null)} />
 }
 
 export default function Shell({ children }) {

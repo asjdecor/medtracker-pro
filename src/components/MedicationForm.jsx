@@ -4,6 +4,7 @@ import { Plus, X } from 'lucide-react'
 import { db } from '@/lib/db'
 import { medTimes } from '@/lib/schedule'
 import { useCollection } from '@/lib/hooks'
+import { BRAZILIAN_MEDICATIONS, suggestMedicationMatches } from '@/lib/brazilianMedDictionary'
 import { Field, Modal, Toggle, VoiceButton } from './ui'
 
 export const FORMS = ['comprimido', 'cápsula', 'gotas', 'xarope', 'solução', 'injeção', 'pomada/creme', 'inalador', 'adesivo', 'outro']
@@ -66,7 +67,27 @@ export default function MedicationForm({ open, onClose, initial, onSaved }) {
       footer={<><button className="btn-ghost" onClick={onClose}>Cancelar</button><button className="btn-primary" onClick={save}>Salvar</button></>}>
       <div className="grid gap-4">
         <Field label="Nome e concentração">
-          <input className="field" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Losartana 50 mg" autoFocus />
+          <input className="field" list="br-meds-list" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex.: Losartana 50 mg" autoFocus />
+          <datalist id="br-meds-list">
+            {BRAZILIAN_MEDICATIONS.flatMap((m) => m.dosages.map((d) => `${m.name} ${d}`)).map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
+          {!editing && form.name.trim().length >= 2 && (() => {
+            const matches = suggestMedicationMatches(form.name, 3)
+            if (!matches.length || matches.some((m) => form.name.toLowerCase().includes(m.name.toLowerCase()))) return null
+            return (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {matches.map((m) => (
+                  <button key={m.name} type="button"
+                    onClick={() => set({ name: `${m.name} ${m.dosages[0] || ''}`.trim(), form: m.form })}
+                    className="px-2.5 py-0.5 rounded-full text-xs border border-line bg-bg text-brand hover:bg-muted">
+                    {m.name} ({m.dosages[0] || m.form})
+                  </button>
+                ))}
+              </div>
+            )
+          })()}
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Dose por tomada"><input className="field" value={form.dosage} onChange={(e) => set({ dosage: e.target.value })} placeholder="1 comprimido" /></Field>
