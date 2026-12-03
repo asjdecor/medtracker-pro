@@ -42,7 +42,7 @@ Crie um `.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` para tes
 
 ### Publicação
 
-**Automática:** todo `git push` no branch `main` publica o app via GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)). Para publicar sem novo commit: aba **Actions → Deploy to GitHub Pages → Run workflow**.
+**Automática:** todo `git push` no branch `main` roda automaticamente `lint`, `test`, `build` e publica o app via GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)), e o PWA instalado recarrega quando a nova versão ativa. Para testar, validar, enviar o commit e disparar o deploy em um comando: `npm run publish` (ou apenas redeploy pela aba **Actions → Deploy to GitHub Pages → Run workflow** / `npm run deploy`).
 
 Para ativar a nuvem (Supabase) no deploy automático, cadastre `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em **Settings → Secrets and variables → Actions → Variables**.
 
