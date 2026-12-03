@@ -11,7 +11,7 @@ Gestão inteligente de medicamentos em português: doses do dia, adesão, estoqu
 - **Lembretes e Alarmes Offline**: campainha sonora offline (Web Audio), vibração, leitura em voz alta, confirmação por voz no modal (*"tomei"*, *"adiar"*, *"pular"*), janela segura anti-overdose, horário silencioso noturno e arquivo `.ics`.
 - **IA Clínica e Decifrador de Letra de Médico**: foto ou PDF da receita (com extrator offline de texto em PDF digital), realce adaptativo de tinta e análise dupla para decifrar caligrafia médica, decifrador offline de siglas (`VO`, `12/12h`, `ACM`, `SN`), resumo de exames e assistente por voz.
 - **Sinais Vitais, Radar e Vacinas**: registro de pressão arterial, glicemia, SpO2, pulso e peso com alertas automáticos de faixa crítica/atenção e gráfico de 30 dias; **Radar Sintoma × Medicamento** no Diário e no Relatório; checklist pré-consulta e **Carteirinha de Vacinas**; **QR Code 100% offline** no Cartão de Emergência + atalhos no mapa para Pronto-socorro e Farmácia 24h.
-- PWA instalável e offline, tema escuro, texto ampliado, backup/restauração em JSON e ilustração acolhedora local (`public/casal-idoso.svg`).
+- PWA instalável e offline, tema escuro, texto ampliado, backup/restauração em JSON e imagem de referência e fundo acolhedora (`public/casal-idoso.jpg`).
 
 ## Dados: local ou nuvem
 

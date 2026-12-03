@@ -97,9 +97,9 @@ export default function Login() {
             <div className="mt-6 lg:hidden card overflow-hidden">
               <div className="flex items-center gap-4 p-4">
                 <img
-                  src={`${import.meta.env.BASE_URL}casal-idoso.svg`}
+                  src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
                   alt="Casal idoso cuidando da saúde em casa"
-                  className="w-20 h-20 rounded-2xl object-cover shrink-0 border border-line bg-muted"
+                  className="w-20 h-20 rounded-2xl object-cover object-top shrink-0 border border-line bg-muted"
                 />
                 <div>
                   <span className="label">Feito para quem cuida</span>
@@ -126,9 +126,9 @@ export default function Login() {
 
         <div className="hidden lg:block relative overflow-hidden bg-muted">
           <img
-            src={`${import.meta.env.BASE_URL}casal-idoso.svg`}
+            src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
             alt="Casal idoso sorrindo em casa com organização diária de medicamentos"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover object-center"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#1A4331]/80 via-[#1A4331]/15 to-transparent" />
           <div className="absolute bottom-10 left-10 right-10 bg-surface/95 backdrop-blur-md rounded-3xl p-6 border border-line shadow-sm">

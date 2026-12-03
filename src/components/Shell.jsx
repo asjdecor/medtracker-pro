@@ -153,11 +153,19 @@ export default function Shell({ children }) {
   )
 
   return (
-    <div className="screen-h bg-bg flex">
+    <div className="screen-h bg-bg flex relative">
+      <div className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+        <img
+          src={`${import.meta.env.BASE_URL}casal-idoso.jpg`}
+          alt=""
+          className="w-full h-full object-cover object-center opacity-[0.09] dark:opacity-[0.06]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-bg/75 via-bg/55 to-bg/85" />
+      </div>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn-primary">Pular para o conteúdo</a>
       <ReminderEngine />
 
-      <aside className="no-print hidden lg:flex w-64 shrink-0 flex-col bg-surface border-r border-line sticky top-0 h-screen">
+      <aside className="no-print hidden lg:flex w-64 shrink-0 flex-col bg-surface/95 backdrop-blur-sm border-r border-line sticky top-0 h-screen z-10">
         <div className="p-6 flex items-center gap-3">
           <Logo />
           <div>
@@ -187,7 +195,7 @@ export default function Shell({ children }) {
         </div>
       </aside>
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col relative z-10">
         <header className="no-print lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-line px-4 py-3 flex items-center justify-between" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
           <div className="flex items-center gap-2 min-w-0">
             <Logo small />
